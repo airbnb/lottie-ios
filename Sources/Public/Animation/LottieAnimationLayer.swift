@@ -1502,16 +1502,17 @@ public class LottieAnimationLayer: CALayer {
   /// Checks if static rendering or reduced motion is enabled and renders as appropriate.
   /// - Returns: `true` if override happened and the caller should return early.
   private func overrideReducedMotionIfNeeded(completion: LottieCompletionBlock?) -> Bool {
-    switch configuration.reducedMotionOption {
+    switch configuration.reducedMotionOption.currentReducedMotionMode {
     case .disabledMotion:
       renderStaticFrame(completion: completion)
       return true
 
     case .reducedMotion:
+      guard shouldOverrideWithReducedMotionAnimation else { return false }
       playReducedMotionAnimation(completion: completion)
       return true
 
-    case .standardMotion, .specific(_), .dynamic(_, dataID: _):
+    case .standardMotion:
       return false
     }
   }
