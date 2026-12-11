@@ -1,11 +1,16 @@
 // Created by Cal Stephens on 11/11/22.
 // Copyright © 2022 Airbnb Inc. All rights reserved.
 
-import Lottie
 import XCTest
+
+@testable import Lottie
+
+// MARK: - AnimationViewTests
 
 @MainActor
 final class AnimationViewTests: XCTestCase {
+
+  // MARK: Internal
 
   override func setUp() async throws {
     LottieLogger.shared = .printToConsole
@@ -184,4 +189,80 @@ final class AnimationViewTests: XCTestCase {
     }
   }
 
+  func testDynamicDisabledMotionRendersStaticFrame() throws {
+    let animation = try animationWithReducedMotionMarker(frameTime: 30, durationFrameTime: 30)
+    let animationView = LottieAnimationView(
+      animation: animation,
+      configuration: .init(renderingEngine: .mainThread, reducedMotionOption: .dynamic(returning: .disabledMotion))
+    )
+
+    var completed: Bool?
+    animationView.play { completed = $0 }
+
+    // The animation should be paused on the first frame of the "reduced motion" marker
+    XCTAssertEqual(completed, true)
+    XCTAssertFalse(animationView.isAnimationPlaying)
+    XCTAssertEqual(animationView.currentFrame, 30)
+  }
+
+  func testDynamicReducedMotionPlaysReducedMotionMarker() throws {
+    let animation = try animationWithReducedMotionMarker(frameTime: 30, durationFrameTime: 30)
+    let animationView = LottieAnimationView(
+      animation: animation,
+      configuration: .init(renderingEngine: .mainThread, reducedMotionOption: .dynamic(returning: .reducedMotion))
+    )
+
+    animationView.play()
+
+    XCTAssertTrue(animationView.isAnimationPlaying)
+    XCTAssertEqual(animationView.lottieAnimationLayer.animationContext?.playFrom, 30)
+    XCTAssertEqual(animationView.lottieAnimationLayer.animationContext?.playTo, 60)
+  }
+
+  func testReducedMotionWithoutMarkerPlaysFullAnimation() throws {
+    let animation = try XCTUnwrap(Samples.animation(named: "LottieLogo1"))
+    let animationView = LottieAnimationView(
+      animation: animation,
+      configuration: .init(renderingEngine: .mainThread, reducedMotionOption: .reducedMotion)
+    )
+
+    animationView.play()
+
+    XCTAssertTrue(animationView.isAnimationPlaying)
+    XCTAssertEqual(animationView.lottieAnimationLayer.animationContext?.playFrom, animation.startFrame)
+    XCTAssertEqual(animationView.lottieAnimationLayer.animationContext?.playTo, animation.endFrame)
+  }
+
+  // MARK: Private
+
+  /// Loads the `LottieLogo1` sample animation with an added "reduced motion" marker
+  private func animationWithReducedMotionMarker(
+    frameTime: AnimationFrameTime,
+    durationFrameTime: AnimationFrameTime
+  ) throws -> LottieAnimation {
+    let url = try XCTUnwrap(Bundle.lottie.url(
+      forResource: "LottieLogo1",
+      withExtension: "json",
+      subdirectory: Samples.directoryName
+    ))
+
+    var json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+    json["markers"] = [["cm": "reduced motion", "tm": frameTime, "dr": durationFrameTime]]
+    return try LottieAnimation.from(data: JSONSerialization.data(withJSONObject: json))
+  }
+
+}
+
+// MARK: - HardcodedReducedMotionOptionProvider
+
+/// A `ReducedMotionOptionProvider` that always returns a specific hardcoded mode
+private struct HardcodedReducedMotionOptionProvider: ReducedMotionOptionProvider {
+  let currentReducedMotionMode: ReducedMotionMode
+}
+
+extension ReducedMotionOption {
+  /// A `.dynamic` option whose provider always returns the given mode
+  fileprivate static func dynamic(returning mode: ReducedMotionMode) -> ReducedMotionOption {
+    .dynamic(HardcodedReducedMotionOptionProvider(currentReducedMotionMode: mode), dataID: mode)
+  }
 }
