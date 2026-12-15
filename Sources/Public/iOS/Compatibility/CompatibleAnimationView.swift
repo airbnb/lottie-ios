@@ -260,6 +260,13 @@ public final class CompatibleAnimationView: UIView {
     animationView.animation?.duration ?? 0.0
   }
 
+  /// The natural size in points of the animation displayed by this view,
+  /// or `.zero` if the view doesn't have an animation.
+  @objc
+  public var animationSize: CGSize {
+    animationView.animation?.size ?? .zero
+  }
+
   @objc
   public var currentTime: TimeInterval {
     set { animationView.currentTime = newValue }
@@ -329,6 +336,15 @@ public final class CompatibleAnimationView: UIView {
         animationView.backgroundBehavior = .continuePlaying
       }
     }
+  }
+
+  /// Replaces the animation displayed by this view with the animation specified by the given
+  /// Data object. Unlike `init(data:)`, this can be used with a view that already exists,
+  /// like a view loaded from a nib. If the data can't be decoded, the view displays no animation.
+  @objc
+  public func setAnimation(data: Data) {
+    compatibleAnimation = nil
+    animationView.animation = try? LottieAnimation.from(data: data)
   }
 
   @objc
