@@ -688,7 +688,7 @@ open class LottieAnimationView: LottieAnimationViewBase {
   /// /// A keypath that finds the color value for all `Fill 1` nodes.
   /// let fillKeypath = AnimationKeypath(keypath: "**.Fill 1.Color")
   /// /// A Color Value provider that returns a reddish color.
-  /// let redValueProvider = ColorValueProvider(Color(r: 1, g: 0.2, b: 0.3, a: 1))
+  /// let redValueProvider = ColorValueProvider(LottieColor(r: 1, g: 0.2, b: 0.3, a: 1))
   /// /// Set the provider on the animationView.
   /// animationView.setValueProvider(redValueProvider, keypath: fillKeypath)
   /// ```
