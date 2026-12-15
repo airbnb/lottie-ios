@@ -132,8 +132,16 @@ extension AnimationKeypath {
   /// Whether or not this keypath from the animation hierarchy
   /// matches the given keypath (which may contain wildcards)
   func matches(_ keypath: AnimationKeypath) -> Bool {
+    // Escape any regex syntax in the keys, like the parentheses in "Layer (2)",
+    // so they're matched literally. Only the "*" wildcards are kept as-is.
+    let escapedKeys = keypath.keys.map { key in
+      key.components(separatedBy: "*")
+        .map { NSRegularExpression.escapedPattern(for: $0) }
+        .joined(separator: "*")
+    }
+
     var regex = "^" // match the start of the string
-      + keypath.keys.joined(separator: "\\.") // match this keypath, escaping "." characters
+      + escapedKeys.joined(separator: "\\.") // match this keypath, escaping "." characters
       + "$" // match the end of the string
 
     // Replace the ** and * wildcards with markers that are guaranteed to be unique

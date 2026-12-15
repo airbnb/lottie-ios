@@ -68,6 +68,21 @@ final class AnimationKeypathTests: XCTestCase {
     XCTAssertFalse(keypath4.matches("**.Stroke 1.*.Color"))
   }
 
+  func testKeypathMatchesNamesWithRegexCharacters() {
+    let keypath = AnimationKeypath(keypath: "Icon (2).Group [1].Fill+.Color")
+
+    XCTAssertTrue(keypath.matches("Icon (2).Group [1].Fill+.Color"))
+    XCTAssertTrue(keypath.matches("**.Group [1].Fill+.Color"))
+    XCTAssertTrue(keypath.matches("Icon (2).**.Color"))
+    XCTAssertTrue(keypath.matches("Icon (2).*.*.Color"))
+    XCTAssertTrue(keypath.matches("Icon (*).Group [*].*+.Color"))
+    XCTAssertTrue(AnimationKeypath(keypath: "Icon [2.Fill.Color").matches("Icon [2.Fill.Color"))
+
+    XCTAssertFalse(AnimationKeypath(keypath: "Icon 2.Fill.Color").matches("Icon (2).Fill.Color"))
+    XCTAssertFalse(AnimationKeypath(keypath: "Group 1.Fill.Color").matches("Group [1].Fill.Color"))
+    XCTAssertFalse(AnimationKeypath(keypath: "Icon.Filllll.Color").matches("Icon.Fill+.Color"))
+  }
+
   func testLayerForKeypath() {
     let animationView = LottieAnimationView(
       animation: Samples.animation(named: "Boat_Loader"),
