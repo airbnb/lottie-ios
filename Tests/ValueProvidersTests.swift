@@ -105,4 +105,41 @@ final class ValueProvidersTests: XCTestCase {
     )
     XCTAssertNil(keyFramesQuery6)
   }
+
+  func testValueProviderStoreKeypathWithParentheses() async throws {
+    let optionalAnimationView = await SnapshotConfiguration.makeAnimationView(
+      for: "HamburgerArrow",
+      configuration: .init(renderingEngine: .mainThread)
+    )
+    let animation = try XCTUnwrap(optionalAnimationView?.animation)
+
+    let store = ValueProviderStore(logger: .printToConsole)
+    let animationContext = LayerAnimationContext(
+      animation: animation,
+      timingConfiguration: .init(),
+      startFrame: 0,
+      endFrame: 100,
+      valueProviderStore: store,
+      compatibilityTracker: .init(mode: .track, logger: .printToConsole),
+      logger: .printToConsole,
+      loggingState: LoggingState(),
+      currentKeypath: .init(keys: []),
+      textProvider: DictionaryTextProvider([:])
+    )
+
+    store.setValueProvider(ColorValueProvider(.red), keypath: "Icon (2).Fill 1.Color")
+    let matchingQuery = try store.customKeyframes(
+      of: .color,
+      for: "Icon (2).Fill 1.Color",
+      context: animationContext
+    )
+    XCTAssertEqual(matchingQuery?.keyframes.map(\.value.components), [[1, 0, 0, 1]])
+
+    let otherLayerQuery = try store.customKeyframes(
+      of: .color,
+      for: "Icon 2.Fill 1.Color",
+      context: animationContext
+    )
+    XCTAssertNil(otherLayerQuery)
+  }
 }
