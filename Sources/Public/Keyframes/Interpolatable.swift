@@ -15,14 +15,14 @@ public protocol Interpolatable: AnyInterpolatable {
   ///    and interpolation should not be clamped.
   ///
   ///  ```
-  ///  let number = 5
-  ///  let interpolated = number.interpolateTo(10, amount: 0.5)
+  ///  let number = 5.0
+  ///  let interpolated = number.interpolate(to: 10, amount: 0.5)
   ///  print(interpolated) // 7.5
   ///  ```
   ///
   ///  ```
-  ///  let number = 5
-  ///  let interpolated = number.interpolateTo(10, amount: 1.5)
+  ///  let number = 5.0
+  ///  let interpolated = number.interpolate(to: 10, amount: 1.5)
   ///  print(interpolated) // 12.5
   ///  ```
   func interpolate(to: Self, amount: CGFloat) -> Self
