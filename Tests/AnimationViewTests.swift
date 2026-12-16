@@ -233,6 +233,52 @@ final class AnimationViewTests: XCTestCase {
     XCTAssertEqual(animationView.lottieAnimationLayer.animationContext?.playTo, animation.endFrame)
   }
 
+  func testPlayMarkersCallsCompletionWhenTrailingMarkerIsMissing() throws {
+    let animation = try animationWithMarkers([["cm": "first", "tm": 0, "dr": 3]])
+    let animationView = LottieAnimationView(
+      animation: animation,
+      configuration: .init(renderingEngine: .mainThread, reducedMotionOption: .standardMotion)
+    )
+
+    let window = UIWindow()
+    window.addSubview(animationView)
+    defer { animationView.removeFromSuperview() }
+
+    let completionExpectation = XCTestExpectation(description: "Marker sequence completed")
+    animationView.play(markers: ["first", "missing"]) { completed in
+      XCTAssertTrue(completed)
+      XCTAssertEqual(animationView.currentFrame, 3, accuracy: 0.01)
+      completionExpectation.fulfill()
+    }
+
+    wait(for: [completionExpectation], timeout: 2.0)
+    XCTAssertFalse(animationView.isAnimationPlaying)
+  }
+
+  func testPlayMarkersSkipsMissingMarkerBetweenMarkers() throws {
+    let animation = try animationWithMarkers([
+      ["cm": "first", "tm": 0, "dr": 3],
+      ["cm": "second", "tm": 10, "dr": 3],
+    ])
+    let animationView = LottieAnimationView(
+      animation: animation,
+      configuration: .init(renderingEngine: .mainThread, reducedMotionOption: .standardMotion)
+    )
+
+    let window = UIWindow()
+    window.addSubview(animationView)
+    defer { animationView.removeFromSuperview() }
+
+    let completionExpectation = XCTestExpectation(description: "Marker sequence completed")
+    animationView.play(markers: ["first", "missing", "second", "also missing"]) { completed in
+      XCTAssertTrue(completed)
+      XCTAssertEqual(animationView.currentFrame, 13, accuracy: 0.01)
+      completionExpectation.fulfill()
+    }
+
+    wait(for: [completionExpectation], timeout: 2.0)
+  }
+
   // MARK: Private
 
   /// Loads the `LottieLogo1` sample animation with an added "reduced motion" marker
@@ -240,6 +286,11 @@ final class AnimationViewTests: XCTestCase {
     frameTime: AnimationFrameTime,
     durationFrameTime: AnimationFrameTime
   ) throws -> LottieAnimation {
+    try animationWithMarkers([["cm": "reduced motion", "tm": frameTime, "dr": durationFrameTime]])
+  }
+
+  /// Loads the `LottieLogo1` sample animation with its markers replaced by the given marker JSON
+  private func animationWithMarkers(_ markers: [[String: Any]]) throws -> LottieAnimation {
     let url = try XCTUnwrap(Bundle.lottie.url(
       forResource: "LottieLogo1",
       withExtension: "json",
@@ -247,7 +298,7 @@ final class AnimationViewTests: XCTestCase {
     ))
 
     var json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
-    json["markers"] = [["cm": "reduced motion", "tm": frameTime, "dr": durationFrameTime]]
+    json["markers"] = markers
     return try LottieAnimation.from(data: JSONSerialization.data(withJSONObject: json))
   }
 

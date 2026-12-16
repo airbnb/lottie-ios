@@ -329,11 +329,15 @@ public class LottieAnimationLayer: CALayer {
         return
       }
 
-      if followingMarkers.isEmpty {
+      // Markers that aren't in the animation are skipped, so drop them here. Otherwise a sequence
+      // ending in missing markers would never call the completion handler.
+      let remainingMarkers = followingMarkers.filter { self.animation?.markerMap?[$0] != nil }
+
+      if remainingMarkers.isEmpty {
         // If we don't have any more markers to play, then the marker sequence has completed.
         completion?(completed)
       } else {
-        play(markers: followingMarkers, completion: completion)
+        play(markers: remainingMarkers, completion: completion)
       }
     })
   }
