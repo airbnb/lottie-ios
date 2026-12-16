@@ -83,6 +83,21 @@ final class AnimationKeypathTests: XCTestCase {
     XCTAssertFalse(AnimationKeypath(keypath: "Icon.Filllll.Color").matches("Icon.Fill+.Color"))
   }
 
+  func testDoubleWildcardMatchesWholeKeys() {
+    let keypath = AnimationKeypath(keypath: "Layer.Background Fill 1.Color")
+
+    XCTAssertTrue(keypath.matches("**.Background Fill 1.Color"))
+    XCTAssertTrue(keypath.matches("**.Layer.**.Color"))
+    XCTAssertTrue(keypath.matches("Layer.**.Background Fill 1.Color"))
+
+    XCTAssertFalse(keypath.matches("**.Fill 1.Color"))
+    XCTAssertFalse(keypath.matches("**.1.Color"))
+    XCTAssertFalse(keypath.matches("Layer.**.Fill 1.Color"))
+    XCTAssertFalse(keypath.matches("**.ayer.**.Color"))
+    XCTAssertFalse(AnimationKeypath(keypath: "Big Layer.Fill 1.Color").matches("**.Layer.**.Color"))
+    XCTAssertFalse(AnimationKeypath(keypath: "Layer.Stroke 1.Stroke Width").matches("**.Width"))
+  }
+
   func testLayerForKeypath() {
     let animationView = LottieAnimationView(
       animation: Samples.animation(named: "Boat_Loader"),

@@ -151,9 +151,10 @@ extension AnimationKeypath {
     regex = regex.replacingOccurrences(of: "**", with: doubleWildcardMarker)
     regex = regex.replacingOccurrences(of: "*", with: singleWildcardMarker)
 
-    // "**" wildcards match zero or more path segments separated by "\\."
-    //  - "**.Color" matches any of "Color", "Layer 1.Color", and "Layer 1.Layer 2.Color"
-    regex = regex.replacingOccurrences(of: "\(doubleWildcardMarker)\\.", with: ".*")
+    // "**" wildcards match zero or more whole path segments separated by "\\."
+    //  - "**.Color" matches any of "Color", "Layer 1.Color", and "Layer 1.Layer 2.Color",
+    //    but not "Layer 1.Background Color"
+    regex = regex.replacingOccurrences(of: "\(doubleWildcardMarker)\\.", with: "(?:.*\\.)?")
     regex = regex.replacingOccurrences(of: doubleWildcardMarker, with: ".*")
 
     // "*" wildcards match exactly one path component
