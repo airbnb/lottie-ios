@@ -279,6 +279,26 @@ final class AnimationViewTests: XCTestCase {
     wait(for: [completionExpectation], timeout: 2.0)
   }
 
+  func testStopResetsToStartFrame() throws {
+    // This animation starts at frame 57 rather than frame 0
+    let animation = try XCTUnwrap(Samples.animation(named: "Issues/issue_1711"))
+    XCTAssertEqual(animation.startFrame, 57)
+
+    for engine in [RenderingEngineOption.mainThread, .coreAnimation] {
+      let animationView = LottieAnimationView(
+        animation: animation,
+        configuration: .init(renderingEngine: engine)
+      )
+
+      animationView.currentFrame = 80
+      animationView.stop()
+
+      XCTAssertEqual(animationView.currentFrame, animation.startFrame, "\(engine)")
+      XCTAssertEqual(animationView.currentTime, 0, "\(engine)")
+      XCTAssertEqual(animationView.currentProgress, 0, "\(engine)")
+    }
+  }
+
   // MARK: Private
 
   /// Loads the `LottieLogo1` sample animation with an added "reduced motion" marker
