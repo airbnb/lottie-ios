@@ -397,6 +397,10 @@ extension CGPoint {
 
       /// Now we are certain the point is the closest point under the distance
       let pointDiff = nextPoint.distance - point.distance
+      guard pointDiff > 0 else {
+        foundPoint = true
+        continue
+      }
       let proposedPointAmount = ((accurateDistance - point.distance) / pointDiff)
         .remap(fromLow: 0, fromHigh: 1, toLow: pointAmount, toHigh: nextPointAmount)
 
@@ -404,10 +408,7 @@ extension CGPoint {
       let newDistance = point.distance + point.point.distanceTo(newPoint)
       pointAmount = proposedPointAmount
       point = (point: newPoint, distance: newDistance)
-      if
-        accurateDistance - newDistance <= accuracy ||
-        newDistance - accurateDistance <= accuracy
-      {
+      if abs(accurateDistance - newDistance) <= accuracy {
         foundPoint = true
       }
 
