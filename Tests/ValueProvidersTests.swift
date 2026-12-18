@@ -28,6 +28,40 @@ final class ValueProvidersTests: XCTestCase {
     XCTAssertEqual(originalColor, LottieColor(r: 0.4, g: 0.16, b: 0.7, a: 1))
   }
 
+  func testValueProviderSetBeforeAnimationIsLoaded() throws {
+    let animation = try XCTUnwrap(Samples.animation(named: "HamburgerArrow"))
+    let animationView = LottieAnimationView(configuration: .init(renderingEngine: .mainThread))
+
+    // Set the value provider before the view has an animation,
+    // like when the animation is loaded asynchronously
+    let keypath = AnimationKeypath(keypath: "A1.Shape 1.Stroke 1.Color")
+    animationView.setValueProvider(ColorValueProvider(.red), keypath: keypath)
+    animationView.animation = animation
+
+    let color = try XCTUnwrap(animationView.getValue(for: keypath, atFrame: 0) as? LottieColor)
+    XCTAssertEqual(color, .red)
+  }
+
+  func testValueProviderRemovedWhileNoAnimationIsLoaded() throws {
+    let animation = try XCTUnwrap(Samples.animation(named: "HamburgerArrow"))
+    let animationView = LottieAnimationView(
+      animation: animation,
+      configuration: .init(renderingEngine: .mainThread)
+    )
+
+    let keypath = AnimationKeypath(keypath: "A1.Shape 1.Stroke 1.Color")
+    animationView.setValueProvider(ColorValueProvider(.red), keypath: keypath)
+
+    // Remove the value provider while the view has no animation,
+    // then set the animation again
+    animationView.animation = nil
+    animationView.removeValueProvider(for: keypath)
+    animationView.animation = animation
+
+    let color = try XCTUnwrap(animationView.getValue(for: keypath, atFrame: 0) as? LottieColor)
+    XCTAssertEqual(color, LottieColor(r: 0.4, g: 0.16, b: 0.7, a: 1))
+  }
+
   func testValueProviderStore() async throws {
     let optionalAnimationView = await SnapshotConfiguration.makeAnimationView(
       for: "HamburgerArrow",
