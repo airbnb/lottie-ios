@@ -179,4 +179,57 @@ final class ValueProvidersTests: XCTestCase {
     )
     XCTAssertNil(otherLayerQuery)
   }
+
+  func testSpatialBezierInterpolateConvergenceAndTermination() {
+    // Regression test: previously hung when backward/forward branches skipped the iteration limit.
+    let start = CGPoint(x: 0, y: 0)
+    let end = CGPoint(x: 1000, y: 0)
+    let outTangent = CGPoint(x: 0, y: 1000)
+    let inTangent = CGPoint(x: 1000, y: 1000)
+
+    let point = start.interpolate(
+      end,
+      outTangent: outTangent,
+      inTangent: inTangent,
+      amount: 0.09,
+      maxIterations: 3,
+      samples: 20,
+      accuracy: 1
+    )
+    XCTAssertTrue(point.x.isFinite)
+    XCTAssertTrue(point.y.isFinite)
+
+    // Multi-iteration refinement should improve accuracy over a single iteration on a high-curvature path.
+    let singleIteration = start.interpolate(
+      end,
+      outTangent: CGPoint(x: 0, y: 1000),
+      inTangent: CGPoint(x: 0, y: 1000),
+      amount: 0.5,
+      maxIterations: 1,
+      samples: 4,
+      accuracy: 0.01
+    )
+    let multiIteration = start.interpolate(
+      end,
+      outTangent: CGPoint(x: 0, y: 1000),
+      inTangent: CGPoint(x: 0, y: 1000),
+      amount: 0.5,
+      maxIterations: 5,
+      samples: 4,
+      accuracy: 0.01
+    )
+    XCTAssertTrue(singleIteration.x.isFinite)
+    XCTAssertTrue(multiIteration.x.isFinite)
+    XCTAssertNotEqual(singleIteration, multiIteration)
+
+    // Degenerate zero-length segment (pointDiff == 0) must not produce NaN.
+    let degenerate = start.interpolate(
+      start,
+      outTangent: start,
+      inTangent: CGPoint(x: 0, y: 0),
+      amount: 0.5
+    )
+    XCTAssertTrue(degenerate.x.isFinite)
+    XCTAssertTrue(degenerate.y.isFinite)
+  }
 }
