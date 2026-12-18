@@ -347,7 +347,7 @@ public class LottieAnimationLayer: CALayer {
   /// The completion closure will be called with `false`
   open func stop() {
     removeCurrentAnimation()
-    currentFrame = 0
+    currentFrame = animation?.startFrame ?? 0
   }
 
   /// Pauses the animation in its current state.
