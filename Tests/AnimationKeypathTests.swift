@@ -83,6 +83,17 @@ final class AnimationKeypathTests: XCTestCase {
     XCTAssertFalse(AnimationKeypath(keypath: "Icon.Filllll.Color").matches("Icon.Fill+.Color"))
   }
 
+  func testEqualsKeypathWildcardNoOverlap() {
+    XCTAssertFalse("ab*bc".equalsKeypath("abc"))
+    XCTAssertFalse("a*a".equalsKeypath("a"))
+    XCTAssertFalse("Layer*Layer".equalsKeypath("Layer"))
+
+    XCTAssertTrue("ab*bc".equalsKeypath("abbc"))
+    XCTAssertTrue("ab*bc".equalsKeypath("abXbc"))
+    XCTAssertTrue("a*a".equalsKeypath("aa"))
+    XCTAssertTrue("Layer*Layer".equalsKeypath("Layer-Layer"))
+  }
+
   func testDoubleWildcardMatchesWholeKeys() {
     let keypath = AnimationKeypath(keypath: "Layer.Background Fill 1.Color")
 

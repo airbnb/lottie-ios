@@ -265,6 +265,10 @@ extension String {
       let prefix = String(prefix(upTo: index))
       let suffix = String(suffix(from: self.index(after: index)))
 
+      if keyname.count < prefix.count + suffix.count {
+        return false
+      }
+
       if prefix.count > 0 {
         // Match prefix.
         if keyname.count < prefix.count {
