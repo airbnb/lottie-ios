@@ -369,7 +369,7 @@ extension CGPoint {
     var nextPointAmount: CGFloat = pointAmount + step
 
     var refineIterations = 0
-    while foundPoint == false {
+    while !foundPoint && refineIterations < maxIterations {
       refineIterations = refineIterations + 1
       /// First see if the next point is still less than the projected length.
       let nextPoint = points[min(closestPoint + 1, points.indices.last!)]
@@ -412,7 +412,7 @@ extension CGPoint {
         foundPoint = true
       }
 
-      if refineIterations == maxIterations {
+      if refineIterations >= maxIterations {
         foundPoint = true
       }
     }
