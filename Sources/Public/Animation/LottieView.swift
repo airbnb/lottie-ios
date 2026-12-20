@@ -424,12 +424,12 @@ public struct LottieView<Placeholder: View>: UIViewConfiguringSwiftUIView {
   }
 
   /// Returns a new instance of this view, which will invoke the provided `loadAnimation` closure
-  /// whenever the `binding` value is updated.
+  /// whenever the given `value` changes.
   ///
   /// - Note: This function requires a valid `loadAnimation` closure provided during view initialization,
   ///         otherwise `reloadAnimationTrigger` will have no effect.
   /// - Parameters:
-  ///   - binding: The binding that triggers the reloading when its value changes.
+  ///   - value: The value that triggers the reloading when it changes.
   ///   - showPlaceholder: When `true`, the current animation will be removed before invoking `loadAnimation`,
   ///     displaying the `Placeholder` until the new animation loads.
   ///     When `false`, the previous animation remains visible while the new one loads.

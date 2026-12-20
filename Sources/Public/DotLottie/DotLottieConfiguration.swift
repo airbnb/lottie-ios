@@ -53,12 +53,12 @@ public struct DotLottieConfigurationComponents: OptionSet {
   ///    the image provider applied manually using `LottieView.imageProvider(...)`.
   public static let imageProvider = DotLottieConfigurationComponents(rawValue: 1 << 0)
 
-  /// `DotLottieConfigurationMode.loopMode` will be applied to the `LottieAnimationView`.
+  /// `DotLottieConfiguration.loopMode` will be applied to the `LottieAnimationView`.
   ///  - When using `LottieView`, the loop mode from the dotLottie animation will override
   ///    the loopMode applied by any playback method.
   public static let loopMode = DotLottieConfigurationComponents(rawValue: 1 << 1)
 
-  /// `DotLottieConfigurationMode.speed` will be applied to the `LottieAnimationView`.
+  /// `DotLottieConfiguration.speed` will be applied to the `LottieAnimationView`.
   ///  - When using `LottieView`, the speed from the dotLottie animation will override
   ///    the speed applied manually using `LottieView.animationSpeed(...)`.
   public static let animationSpeed = DotLottieConfigurationComponents(rawValue: 1 << 2)
