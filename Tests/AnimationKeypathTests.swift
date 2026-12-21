@@ -94,6 +94,18 @@ final class AnimationKeypathTests: XCTestCase {
     XCTAssertTrue("Layer*Layer".equalsKeypath("Layer-Layer"))
   }
 
+  func testInlineWildcardMatchesEmptySubstring() {
+    let keypath = AnimationKeypath(keypath: "Layer.Fill.Color")
+
+    XCTAssertTrue(keypath.matches("Layer.Fill*.Color"))
+    XCTAssertTrue(keypath.matches("Layer.*Fill.Color"))
+    XCTAssertTrue(keypath.matches("Layer.Fi*ll.Color"))
+    XCTAssertTrue(keypath.matches("**.Fi*ll.Color"))
+    XCTAssertFalse(keypath.matches("Layer.Fil*ll.Color"))
+    XCTAssertFalse(keypath.matches("Lay*ll.Color"))
+    XCTAssertFalse(AnimationKeypath(keypath: "Layer..Color").matches("Layer.*.Color"))
+  }
+
   func testDoubleWildcardMatchesWholeKeys() {
     let keypath = AnimationKeypath(keypath: "Layer.Background Fill 1.Color")
 

@@ -135,7 +135,12 @@ extension AnimationKeypath {
     // Escape any regex syntax in the keys, like the parentheses in "Layer (2)",
     // so they're matched literally. Only the "*" wildcards are kept as-is.
     let escapedKeys = keypath.keys.map { key in
-      key.components(separatedBy: "*")
+      // A standalone "*" must still match one nonempty path component.
+      if key == "*" {
+        return "[^.]+"
+      }
+
+      return key.components(separatedBy: "*")
         .map { NSRegularExpression.escapedPattern(for: $0) }
         .joined(separator: "*")
     }
@@ -157,9 +162,8 @@ extension AnimationKeypath {
     regex = regex.replacingOccurrences(of: "\(doubleWildcardMarker)\\.", with: "(?:.*\\.)?")
     regex = regex.replacingOccurrences(of: doubleWildcardMarker, with: ".*")
 
-    // "*" wildcards match exactly one path component
-    //  - "*.Color" matches "Layer 1.Color" but not "Layer 1.Layer 2.Color"
-    regex = regex.replacingOccurrences(of: singleWildcardMarker, with: "[^.]+")
+    // Within a key, "*" may match zero characters, as in "Fill*" matching "Fill".
+    regex = regex.replacingOccurrences(of: singleWildcardMarker, with: "[^.]*")
 
     return fullPath.range(of: regex, options: .regularExpression) != nil
   }
