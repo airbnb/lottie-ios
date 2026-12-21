@@ -13,7 +13,7 @@ import AppKit
 
 // MARK: - AnimatedControl
 
-/// Lottie comes prepacked with a two Animated Controls, `AnimatedSwitch` and
+/// Lottie comes prepacked with two Animated Controls, `AnimatedSwitch` and
 /// `AnimatedButton`. Both of these controls are built on top of `AnimatedControl`
 ///
 /// `AnimatedControl` is a subclass of `UIControl` that provides an interactive
@@ -23,8 +23,8 @@ import AppKit
 /// The `AnimatedControl` will show and hide layers depending on the current
 /// `UIControl.State` of the control.
 ///
-/// Users of `AnimationControl` can set a Layer Name for each `UIControl.State`.
-/// When the state is change the `AnimationControl` will change the visibility
+/// Users of `AnimatedControl` can set a Layer Name for each `UIControl.State`.
+/// When the state changes, the `AnimatedControl` will change the visibility
 /// of its layers.
 ///
 /// NOTE: Do not initialize directly. This is intended to be subclassed.

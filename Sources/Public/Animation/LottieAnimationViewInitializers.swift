@@ -33,7 +33,7 @@ extension LottieAnimationView {
 
   /// Loads a Lottie animation from a JSON file in a specific path on disk.
   ///
-  /// - Parameter name: The absolute path of the Lottie Animation.
+  /// - Parameter filePath: The absolute path of the Lottie Animation.
   /// - Parameter imageProvider: An image provider for the animation's image data.
   /// If none is supplied Lottie will search in the supplied filepath for images.
   public convenience init(
