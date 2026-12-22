@@ -851,20 +851,16 @@ public class LottieAnimationLayer: CALayer {
   /// animationLayer.setValueProvider(redValueProvider, keypath: fillKeypath)
   /// ```
   public func setValueProvider(_ valueProvider: AnyValueProvider, keypath: AnimationKeypath) {
-    guard let animationLayer = rootAnimationLayer else { return }
-
     valueProviders[keypath] = valueProvider
-    animationLayer.setValueProvider(valueProvider, keypath: keypath)
+    rootAnimationLayer?.setValueProvider(valueProvider, keypath: keypath)
   }
 
   public func removeValueProvider(for keypath: AnimationKeypath) {
-    guard let animationLayer = rootAnimationLayer else { return }
-
     for valueProvider in valueProviders {
       guard valueProvider.key.matches(keypath) else { continue }
       valueProviders[valueProvider.key] = nil
     }
-    animationLayer.removeValueProvider(for: keypath)
+    rootAnimationLayer?.removeValueProvider(for: keypath)
   }
 
   /// Reads the value of a property specified by the Keypath.
