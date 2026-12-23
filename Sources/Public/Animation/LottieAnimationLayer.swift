@@ -1405,7 +1405,7 @@ public class LottieAnimationLayer: CALayer {
         // the duration of the _first_ loop. Instead of setting `playFrom`, we just add a `timeOffset`
         // so the first loop begins at `currentTime` but all subsequent loops are the standard duration.
         default:
-          if animationSpeed < 0 {
+          if animationContext.playTo < animationContext.playFrom {
             timingConfiguration.timeOffset = animation.time(forFrame: animationContext.playFrom) - currentTime
           } else {
             timingConfiguration.timeOffset = currentTime - animation.time(forFrame: animationContext.playFrom)

@@ -86,7 +86,7 @@ final class CoreAnimationLayer: BaseAnimationLayer {
     var recordHierarchyKeypath: ((String) -> Void)?
 
     var expectedAnimationDuration: TimeInterval {
-      let animationDuration = Double(animationContext.playTo - animationContext.playFrom) / animationContext.framerate
+      let animationDuration = Double(abs(animationContext.playTo - animationContext.playFrom)) / animationContext.framerate
       let durationMultiplier = timingConfiguration.autoreverses ? 2.0 : 1.0
       let speed = Double(timingConfiguration.speed)
       let repeatCount = Double(timingConfiguration.repeatCount)
