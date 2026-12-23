@@ -185,12 +185,12 @@ extension CALayer {
     animationSegments: [[Keyframe<KeyframeValue>]],
     value keyframeValueMapping: (KeyframeValue) throws -> ValueRepresentation,
     context: LayerAnimationContext
-  ) throws -> CAAnimationGroup {
+  ) throws -> CAAnimationGroup? {
     // Build the `CAKeyframeAnimation` for each segment of keyframes
     // with the same `CAAnimationCalculationMode`.
     //  - Here we have a non-zero number of animation segments,
     //    all of which have a non-zero number of keyframes.
-    let segmentAnimations: [CAKeyframeAnimation] = try animationSegments.indices.map { index in
+    let segmentAnimations: [CAKeyframeAnimation] = try animationSegments.indices.compactMap { index in
       let animationSegment = animationSegments[index]
       var segmentStartTime = try context.time(forFrame: animationSegment.first!.time)
       var segmentEndTime = try context.time(forFrame: animationSegment.last!.time)
@@ -217,6 +217,13 @@ extension CALayer {
 
       let segmentDuration = segmentEndTime - segmentStartTime
 
+      // Skip zero-duration segments (for example, when `isHold` changes on the final
+      // keyframe at `endFrame` or between two keyframes with the same timestamp)
+      // to avoid dividing by zero and producing `NaN` entries in `keyTimes`.
+      guard segmentDuration > 0 else {
+        return nil
+      }
+
       // We're building `CAKeyframeAnimation`s, so the `keyTimes` are expressed
       // relative to 0 (`segmentStartTime`) and 1 (`segmentEndTime`). This is different
       // from the default behavior of the `keyframeAnimation` method, where times
@@ -238,6 +245,10 @@ extension CALayer {
       animation.duration = segmentDuration
       animation.beginTime = segmentStartTime
       return animation
+    }
+
+    guard !segmentAnimations.isEmpty else {
+      return nil
     }
 
     let fullAnimation = CAAnimationGroup()
