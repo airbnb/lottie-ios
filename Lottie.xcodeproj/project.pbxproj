@@ -175,9 +175,11 @@
 		080DF0112A95713000BE2D96 /* LayerImageProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E9C95622822F43000677516 /* LayerImageProvider.swift */; };
 		080DF0122A95713300BE2D96 /* TrimPathNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E9C95682822F43000677516 /* TrimPathNode.swift */; };
 		080DF0132A95713300BE2D96 /* RoundedCornersNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5721091A2910874A00169699 /* RoundedCornersNode.swift */; };
+		B7319B38D64610ED6A11E532 /* RepeaterNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = D964F6681B05A1102BC485A0 /* RepeaterNode.swift */; };
 		080DF0142A95713500BE2D96 /* GroupNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E9C956A2822F43000677516 /* GroupNode.swift */; };
 		080DF0152A95713800BE2D96 /* LegacyGradientFillRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D99D6422823790700E5205B /* LegacyGradientFillRenderer.swift */; };
 		080DF0162A95713800BE2D96 /* PathOutputNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E9C95722822F43000677516 /* PathOutputNode.swift */; };
+		239884EDDF6623C1D94AFE86 /* RepeaterOutputNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FA67EEDF7AF8FC28B0F8169 /* RepeaterOutputNode.swift */; };
 		080DF0172A95713800BE2D96 /* StrokeRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E9C95702822F43000677516 /* StrokeRenderer.swift */; };
 		080DF0182A95713800BE2D96 /* GradientStrokeRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E9C956E2822F43000677516 /* GradientStrokeRenderer.swift */; };
 		080DF0192A95713800BE2D96 /* FillRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E9C956F2822F43000677516 /* FillRenderer.swift */; };
@@ -775,8 +777,11 @@
 		2E9C96882822F43100677516 /* GroupOutputNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E9C95712822F43000677516 /* GroupOutputNode.swift */; };
 		2E9C96892822F43100677516 /* GroupOutputNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E9C95712822F43000677516 /* GroupOutputNode.swift */; };
 		2E9C968A2822F43100677516 /* PathOutputNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E9C95722822F43000677516 /* PathOutputNode.swift */; };
+		D9E6DA233F8BB24DC4C8070B /* RepeaterOutputNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FA67EEDF7AF8FC28B0F8169 /* RepeaterOutputNode.swift */; };
 		2E9C968B2822F43100677516 /* PathOutputNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E9C95722822F43000677516 /* PathOutputNode.swift */; };
+		8FBDA4E8087BBDA435E2F813 /* RepeaterOutputNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FA67EEDF7AF8FC28B0F8169 /* RepeaterOutputNode.swift */; };
 		2E9C968C2822F43100677516 /* PathOutputNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E9C95722822F43000677516 /* PathOutputNode.swift */; };
+		A3C4D7777949E00B0C9EF6BD /* RepeaterOutputNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FA67EEDF7AF8FC28B0F8169 /* RepeaterOutputNode.swift */; };
 		2E9C968D2822F43100677516 /* PassThroughOutputNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E9C95732822F43000677516 /* PassThroughOutputNode.swift */; };
 		2E9C968E2822F43100677516 /* PassThroughOutputNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E9C95732822F43000677516 /* PassThroughOutputNode.swift */; };
 		2E9C968F2822F43100677516 /* PassThroughOutputNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E9C95732822F43000677516 /* PassThroughOutputNode.swift */; };
@@ -1101,8 +1106,11 @@
 		57210914291073E400169699 /* RoundedCorners.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57210912291073E400169699 /* RoundedCorners.swift */; };
 		57210915291073E400169699 /* RoundedCorners.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57210912291073E400169699 /* RoundedCorners.swift */; };
 		5721091B2910874A00169699 /* RoundedCornersNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5721091A2910874A00169699 /* RoundedCornersNode.swift */; };
+		4937B614A793BFDA068A3914 /* RepeaterNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = D964F6681B05A1102BC485A0 /* RepeaterNode.swift */; };
 		5721091C2910874A00169699 /* RoundedCornersNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5721091A2910874A00169699 /* RoundedCornersNode.swift */; };
+		D9C8151551CE9FA1C46E40C3 /* RepeaterNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = D964F6681B05A1102BC485A0 /* RepeaterNode.swift */; };
 		5721091D2910874A00169699 /* RoundedCornersNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5721091A2910874A00169699 /* RoundedCornersNode.swift */; };
+		C1181984185B39F239578176 /* RepeaterNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = D964F6681B05A1102BC485A0 /* RepeaterNode.swift */; };
 		5721091F29119F3100169699 /* BezierPathRoundExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5721091E29119F3100169699 /* BezierPathRoundExtension.swift */; };
 		5721092029119F3100169699 /* BezierPathRoundExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5721091E29119F3100169699 /* BezierPathRoundExtension.swift */; };
 		5721092129119F3100169699 /* BezierPathRoundExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5721091E29119F3100169699 /* BezierPathRoundExtension.swift */; };
@@ -1382,6 +1390,7 @@
 		2E9C95702822F43000677516 /* StrokeRenderer.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = StrokeRenderer.swift; sourceTree = "<group>"; };
 		2E9C95712822F43000677516 /* GroupOutputNode.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupOutputNode.swift; sourceTree = "<group>"; };
 		2E9C95722822F43000677516 /* PathOutputNode.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PathOutputNode.swift; sourceTree = "<group>"; };
+		4FA67EEDF7AF8FC28B0F8169 /* RepeaterOutputNode.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = RepeaterOutputNode.swift; sourceTree = "<group>"; };
 		2E9C95732822F43000677516 /* PassThroughOutputNode.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PassThroughOutputNode.swift; sourceTree = "<group>"; };
 		2E9C95752822F43000677516 /* EllipseNode.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = EllipseNode.swift; sourceTree = "<group>"; };
 		2E9C95762822F43000677516 /* PolygonNode.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PolygonNode.swift; sourceTree = "<group>"; };
@@ -1493,6 +1502,7 @@
 		36E57EAB28AF7ADF00B7EFDA /* HardcodedTextProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HardcodedTextProvider.swift; sourceTree = "<group>"; };
 		57210912291073E400169699 /* RoundedCorners.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoundedCorners.swift; sourceTree = "<group>"; };
 		5721091A2910874A00169699 /* RoundedCornersNode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoundedCornersNode.swift; sourceTree = "<group>"; };
+		D964F6681B05A1102BC485A0 /* RepeaterNode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RepeaterNode.swift; sourceTree = "<group>"; };
 		5721091E29119F3100169699 /* BezierPathRoundExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BezierPathRoundExtension.swift; sourceTree = "<group>"; };
 		6C4877E228FF20140005AF07 /* DotLottieAnimation.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DotLottieAnimation.swift; sourceTree = "<group>"; };
 		6C4877E328FF20140005AF07 /* DotLottieFile.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DotLottieFile.swift; sourceTree = "<group>"; };
@@ -2028,6 +2038,7 @@
 			children = (
 				2E9C95682822F43000677516 /* TrimPathNode.swift */,
 				5721091A2910874A00169699 /* RoundedCornersNode.swift */,
+				D964F6681B05A1102BC485A0 /* RepeaterNode.swift */,
 			);
 			path = ModifierNodes;
 			sourceTree = "<group>";
@@ -2046,6 +2057,7 @@
 				2E9C956C2822F43000677516 /* Renderables */,
 				2E9C95712822F43000677516 /* GroupOutputNode.swift */,
 				2E9C95722822F43000677516 /* PathOutputNode.swift */,
+				4FA67EEDF7AF8FC28B0F8169 /* RepeaterOutputNode.swift */,
 				2E9C95732822F43000677516 /* PassThroughOutputNode.swift */,
 			);
 			path = OutputNodes;
@@ -2776,6 +2788,7 @@
 				E95C38742C15559700329910 /* DropShadowNode.swift in Sources */,
 				080DEF8E2A9570D500BE2D96 /* LottieColor.swift in Sources */,
 				080DF0162A95713800BE2D96 /* PathOutputNode.swift in Sources */,
+				239884EDDF6623C1D94AFE86 /* RepeaterOutputNode.swift in Sources */,
 				080DF00A2A95713000BE2D96 /* InvertedMatteLayer.swift in Sources */,
 				080DEFCD2A95711400BE2D96 /* Archive.swift in Sources */,
 				080DEF912A9570DD00BE2D96 /* LRUAnimationCache.swift in Sources */,
@@ -2845,6 +2858,7 @@
 				080DEFA92A9570FE00BE2D96 /* DidDisplayProviding.swift in Sources */,
 				080DF0432A95715900BE2D96 /* Group.swift in Sources */,
 				080DF0132A95713300BE2D96 /* RoundedCornersNode.swift in Sources */,
+				B7319B38D64610ED6A11E532 /* RepeaterNode.swift in Sources */,
 				080DF0492A95715C00BE2D96 /* PreCompLayerModel.swift in Sources */,
 				080DF0752A95717D00BE2D96 /* CGPointExtension.swift in Sources */,
 				080DF0172A95713800BE2D96 /* StrokeRenderer.swift in Sources */,
@@ -3187,6 +3201,7 @@
 				08E207512A56014E002DCE17 /* ClassReference.swift in Sources */,
 				2E9C96F32822F43100677516 /* AnimationLayer.swift in Sources */,
 				5721091B2910874A00169699 /* RoundedCornersNode.swift in Sources */,
+				4937B614A793BFDA068A3914 /* RepeaterNode.swift in Sources */,
 				2E9C95FA2822F43100677516 /* Star.swift in Sources */,
 				2E9C961E2822F43100677516 /* KeyedDecodingContainerExtensions.swift in Sources */,
 				AB87F02E2A72FA3A0091D7B8 /* Binding+Map.swift in Sources */,
@@ -3241,6 +3256,7 @@
 				08E207062A56014E002DCE17 /* EpoxySwiftUIIntrinsicContentSizeInvalidator.swift in Sources */,
 				6C48785229017CBF0005AF07 /* DotLottieCacheProvider.swift in Sources */,
 				2E9C968A2822F43100677516 /* PathOutputNode.swift in Sources */,
+				D9E6DA233F8BB24DC4C8070B /* RepeaterOutputNode.swift in Sources */,
 				2E9C96D22822F43100677516 /* PathNode.swift in Sources */,
 				2E9C96842822F43100677516 /* StrokeRenderer.swift in Sources */,
 				08E206EE2A56014E002DCE17 /* EpoxyLogger.swift in Sources */,
@@ -3509,6 +3525,7 @@
 				2E9C96582822F43100677516 /* ShapeCompositionLayer.swift in Sources */,
 				2E9C96F42822F43100677516 /* AnimationLayer.swift in Sources */,
 				5721091C2910874A00169699 /* RoundedCornersNode.swift in Sources */,
+				D9C8151551CE9FA1C46E40C3 /* RepeaterNode.swift in Sources */,
 				2E9C95FB2822F43100677516 /* Star.swift in Sources */,
 				2E9C961F2822F43100677516 /* KeyedDecodingContainerExtensions.swift in Sources */,
 				2E9C96522822F43100677516 /* PreCompositionLayer.swift in Sources */,
@@ -3562,6 +3579,7 @@
 				08C002DF2A46196300AB54BA /* Archive+Reading.swift in Sources */,
 				6C48785329017CBF0005AF07 /* DotLottieCacheProvider.swift in Sources */,
 				2E9C968B2822F43100677516 /* PathOutputNode.swift in Sources */,
+				8FBDA4E8087BBDA435E2F813 /* RepeaterOutputNode.swift in Sources */,
 				2E9C96D32822F43100677516 /* PathNode.swift in Sources */,
 				08E2074C2A56014E002DCE17 /* DataIDProviding.swift in Sources */,
 				2E9C96852822F43100677516 /* StrokeRenderer.swift in Sources */,
@@ -3806,6 +3824,7 @@
 				08E207532A56014E002DCE17 /* ClassReference.swift in Sources */,
 				2E9C96F52822F43100677516 /* AnimationLayer.swift in Sources */,
 				5721091D2910874A00169699 /* RoundedCornersNode.swift in Sources */,
+				C1181984185B39F239578176 /* RepeaterNode.swift in Sources */,
 				2E9C95FC2822F43100677516 /* Star.swift in Sources */,
 				2E9C96202822F43100677516 /* KeyedDecodingContainerExtensions.swift in Sources */,
 				AB87F0302A72FA3A0091D7B8 /* Binding+Map.swift in Sources */,
@@ -3857,6 +3876,7 @@
 				08E207082A56014E002DCE17 /* EpoxySwiftUIIntrinsicContentSizeInvalidator.swift in Sources */,
 				6C48785429017CBF0005AF07 /* DotLottieCacheProvider.swift in Sources */,
 				2E9C968C2822F43100677516 /* PathOutputNode.swift in Sources */,
+				A3C4D7777949E00B0C9EF6BD /* RepeaterOutputNode.swift in Sources */,
 				2E9C96D42822F43100677516 /* PathNode.swift in Sources */,
 				2E9C96862822F43100677516 /* StrokeRenderer.swift in Sources */,
 				08E206F02A56014E002DCE17 /* EpoxyLogger.swift in Sources */,

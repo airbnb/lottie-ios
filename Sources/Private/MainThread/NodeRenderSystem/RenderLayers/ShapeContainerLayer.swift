@@ -21,6 +21,7 @@ class ShapeContainerLayer: CALayer {
       "transform": NSNull(),
       "opacity": NSNull(),
       "hidden": NSNull(),
+      "sublayers": NSNull(),
     ]
   }
 
@@ -39,6 +40,12 @@ class ShapeContainerLayer: CALayer {
 
   private(set) var renderLayers = [ShapeContainerLayer]()
 
+  /// The layer that this layer copies, if it was created by `makeMirror()`
+  fileprivate(set) var mirroredLayer: ShapeContainerLayer?
+
+  /// Whether new render layers are placed in front of the existing render layers, instead of behind them
+  var insertsRenderLayersInFront = false
+
   var renderScale: CGFloat = 1 {
     didSet {
       updateRenderScale()
@@ -47,10 +54,30 @@ class ShapeContainerLayer: CALayer {
 
   func insertRenderLayer(_ layer: ShapeContainerLayer) {
     renderLayers.append(layer)
-    insertSublayer(layer, at: 0)
+    if layer.renderScale != renderScale {
+      layer.renderScale = renderScale
+    }
+    if insertsRenderLayersInFront {
+      addSublayer(layer)
+    } else {
+      insertSublayer(layer, at: 0)
+    }
+  }
+
+  /// Creates a layer that shows the same content as this layer, without evaluating any nodes.
+  ///  - `markRenderUpdates` has to be called on this layer before it is called on the mirror.
+  final func makeMirror() -> ShapeContainerLayer {
+    let mirror = makeEmptyMirror()
+    mirror.mirroredLayer = self
+    return mirror
+  }
+
+  func makeEmptyMirror() -> ShapeContainerLayer {
+    ShapeContainerLayer()
   }
 
   func markRenderUpdates(forFrame: CGFloat) {
+    updateFromMirroredLayer()
     if hasRenderUpdate(forFrame: forFrame) {
       rebuildContents(forFrame: forFrame)
     }
@@ -72,6 +99,19 @@ class ShapeContainerLayer: CALayer {
     contentsScale = renderScale
     for renderLayer in renderLayers {
       renderLayer.renderScale = renderScale
+    }
+  }
+
+  // MARK: Private
+
+  private func updateFromMirroredLayer() {
+    guard let mirroredLayer else { return }
+    transform = mirroredLayer.transform
+    opacity = mirroredLayer.opacity
+    isHidden = mirroredLayer.isHidden
+    insertsRenderLayersInFront = mirroredLayer.insertsRenderLayersInFront
+    for newRenderLayer in mirroredLayer.renderLayers.dropFirst(renderLayers.count) {
+      insertRenderLayer(newRenderLayer.makeMirror())
     }
   }
 

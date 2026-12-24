@@ -5,6 +5,16 @@
 //  Created by Brandon Withrow on 1/8/19.
 //
 
+// MARK: - RepeaterComposite
+
+/// How the copies of a repeater are stacked
+enum RepeaterComposite: Int, Codable {
+  /// Each copy is behind the previous copy
+  case below = 1
+  /// Each copy is in front of the previous copy
+  case above = 2
+}
+
 // MARK: - Repeater
 
 final class Repeater: ShapeItem {
@@ -17,6 +27,7 @@ final class Repeater: ShapeItem {
       .decodeIfPresent(KeyframeGroup<LottieVector1D>.self, forKey: .copies) ?? KeyframeGroup(LottieVector1D(0))
     offset = try container
       .decodeIfPresent(KeyframeGroup<LottieVector1D>.self, forKey: .offset) ?? KeyframeGroup(LottieVector1D(0))
+    composite = (try? container.decodeIfPresent(RepeaterComposite.self, forKey: .composite)) ?? .below
     let transformContainer = try container.nestedContainer(keyedBy: TransformKeys.self, forKey: .transform)
     startOpacity = try transformContainer
       .decodeIfPresent(KeyframeGroup<LottieVector1D>.self, forKey: .startOpacity) ?? KeyframeGroup(LottieVector1D(100))
@@ -58,6 +69,7 @@ final class Repeater: ShapeItem {
     } else {
       offset = KeyframeGroup(LottieVector1D(0))
     }
+    composite = (dictionary[CodingKeys.composite.rawValue] as? Int).flatMap(RepeaterComposite.init(rawValue:)) ?? .below
     let transformDictionary: [String: Any] = try dictionary.value(for: CodingKeys.transform)
     if let startOpacityDictionary = transformDictionary[TransformKeys.startOpacity.rawValue] as? [String: Any] {
       startOpacity = try KeyframeGroup<LottieVector1D>(dictionary: startOpacityDictionary)
@@ -112,6 +124,9 @@ final class Repeater: ShapeItem {
   /// The offset of each copy
   let offset: KeyframeGroup<LottieVector1D>
 
+  /// The stacking order of the copies
+  let composite: RepeaterComposite
+
   /// Start Opacity
   let startOpacity: KeyframeGroup<LottieVector1D>
 
@@ -141,6 +156,7 @@ final class Repeater: ShapeItem {
     var container = encoder.container(keyedBy: CodingKeys.self)
     try container.encode(copies, forKey: .copies)
     try container.encode(offset, forKey: .offset)
+    try container.encode(composite, forKey: .composite)
     var transformContainer = container.nestedContainer(keyedBy: TransformKeys.self, forKey: .transform)
     try transformContainer.encode(startOpacity, forKey: .startOpacity)
     try transformContainer.encode(endOpacity, forKey: .endOpacity)
@@ -157,6 +173,7 @@ final class Repeater: ShapeItem {
   private enum CodingKeys: String, CodingKey {
     case copies = "c"
     case offset = "o"
+    case composite = "m"
     case transform = "tr"
   }
 
