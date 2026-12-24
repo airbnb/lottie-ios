@@ -243,6 +243,10 @@ extension SnapshotConfiguration {
     /// A `Repeater` with `startOpacity: 100` / `endOpacity: 0`. Content doesn't change
     /// over time, so a single snapshot is enough to cover the per-copy opacity gradient.
     "Issues/repeater_opacity": SnapshotConfiguration.default.nonanimating(),
+
+    /// Covers the different settings of a `Repeater`. The number of copies is animated in one of the layers,
+    /// which isn't supported by the Core Animation rendering engine.
+    "Issues/issue_1739": SnapshotConfiguration.excludeCoreAnimationRenderingEngine.progressValuesToSnapshot([0.5, 1]),
   ]
 }
 

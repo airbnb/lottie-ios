@@ -61,13 +61,21 @@ final class ShapeRenderLayer: ShapeContainerLayer {
 
   let shapeLayer = CAShapeLayer()
 
+  override func makeEmptyMirror() -> ShapeContainerLayer {
+    ShapeRenderLayer(renderer: renderer)
+  }
+
   override func hasRenderUpdate(forFrame: CGFloat) -> Bool {
     isHidden = !renderer.isEnabled
     guard isHidden == false else { return false }
+    if let mirroredLayer = mirroredLayer as? ShapeRenderLayer {
+      return contentVersion != mirroredLayer.contentVersion
+    }
     return renderer.hasRenderUpdates(forFrame)
   }
 
   override func rebuildContents(forFrame _: CGFloat) {
+    contentVersion = (mirroredLayer as? ShapeRenderLayer)?.contentVersion ?? contentVersion + 1
     if renderer.shouldRenderInContext {
       if let newPath = renderer.outputPath {
         bounds = renderer.renderBoundsFor(newPath.boundingBox)
@@ -95,4 +103,10 @@ final class ShapeRenderLayer: ShapeContainerLayer {
     super.updateRenderScale()
     shapeLayer.contentsScale = renderScale
   }
+
+  // MARK: Private
+
+  /// Increases each time the content is rebuilt, so that mirrors know when to rebuild theirs.
+  /// The renderer can't tell them, since it clears its update flag after the first layer has used it.
+  private var contentVersion = 0
 }
