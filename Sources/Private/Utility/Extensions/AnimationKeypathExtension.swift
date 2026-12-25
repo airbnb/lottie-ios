@@ -204,7 +204,7 @@ extension AnimationKeypath {
       currentKey.equalsKeypath(keyname),
       keys.count > 1
     else {
-      // Current key either doesnt match or we are on the last key.
+      // Current key either doesn't match or we are on the last key.
       return nil
     }
 
@@ -212,7 +212,7 @@ extension AnimationKeypath {
     let newKeys: [String]
 
     if currentKey.keyPathType == .fuzzyWildcard {
-      /// Dont remove if current key is a fuzzy wildcard, and if the next keypath doesnt equal keypathname
+      /// Don't remove if current key is a fuzzy wildcard, and if the next keypath doesn't equal keypathname
       if
         let nextKeypath,
         nextKeypath.equalsKeypath(keyname)
@@ -276,14 +276,14 @@ extension String {
         }
         let testPrefix = String(keyname.prefix(upTo: keyname.index(keyname.startIndex, offsetBy: prefix.count)))
         if testPrefix != prefix {
-          // Prefix doesnt match
+          // Prefix doesn't match
           return false
         }
       }
       if suffix.count > 0 {
         // Match suffix.
         if keyname.count < suffix.count {
-          // Suffix doesnt match
+          // Suffix doesn't match
           return false
         }
         let index = keyname.index(keyname.endIndex, offsetBy: -suffix.count)

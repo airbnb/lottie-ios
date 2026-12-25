@@ -228,7 +228,7 @@ struct BezierPath {
         pathElements[i] = trimResults.rightSpan.end
         pathElements[i - 1] = trimResults.rightSpan.start
         runningLength = runningLength + trimResults.leftSpan.end.length
-        /// Dont increment index or the current length, the end of this path can be within this span.
+        /// Don't increment index or the current length, the end of this path can be within this span.
         continue
       }
 
@@ -266,7 +266,7 @@ struct BezierPath {
         pathElements[i] = trimResults.rightSpan.end
         pathElements[i - 1] = trimResults.rightSpan.start
         runningLength = runningLength + trimResults.leftSpan.end.length
-        /// Dont increment index or the current length, the start of the next path can be within this span.
+        /// Don't increment index or the current length, the start of the next path can be within this span.
         /// We are done with this span.
         /// Allow the path to be finalized.
         /// Fall through to finalize path and move to next position

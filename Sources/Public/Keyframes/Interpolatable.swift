@@ -249,7 +249,7 @@ extension Array: Interpolatable, AnyInterpolatable where Element: Interpolatable
   public func interpolate(to: [Element], amount: CGFloat) -> [Element] {
     LottieLogger.shared.assert(
       count == to.count,
-      "When interpolating Arrays, both array sound have the same element count."
+      "When interpolating Arrays, both arrays should have the same element count."
     )
 
     return zip(self, to).map { lhs, rhs in
