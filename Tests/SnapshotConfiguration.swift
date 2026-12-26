@@ -246,7 +246,7 @@ extension SnapshotConfiguration {
 
     /// Covers the different settings of a `Repeater`. The number of copies is animated in one of the layers,
     /// which isn't supported by the Core Animation rendering engine.
-    "Issues/issue_1739": SnapshotConfiguration.excludeCoreAnimationRenderingEngine.progressValuesToSnapshot([0.5, 1]),
+    "Issues/issue_1739": SnapshotConfiguration.excludeCoreAnimationRenderingEngine,
   ]
 }
 
