@@ -11,24 +11,24 @@ final class AssetLibrary: Codable, AnyInitializable, Sendable {
 
   required init(from decoder: Decoder) throws {
     var container = try decoder.unkeyedContainer()
-    var containerForKeys = container
 
     var decodedAssets = [String: Asset]()
 
     var imageAssets = [String: ImageAsset]()
     var precompAssets = [String: PrecompAsset]()
 
-    while
-      !container.isAtEnd,
-      let keyContainer = try? containerForKeys.nestedContainer(keyedBy: PrecompAsset.CodingKeys.self)
-    {
+    while !container.isAtEnd {
+      // Decoding through `superDecoder()` always advances to the next asset,
+      // so assets that aren't supported (like audio) are skipped.
+      let assetDecoder = try container.superDecoder()
       if
+        let keyContainer = try? assetDecoder.container(keyedBy: PrecompAsset.CodingKeys.self),
         keyContainer.contains(.layers),
-        let precompAsset = try? container.decode(PrecompAsset.self)
+        let precompAsset = try? PrecompAsset(from: assetDecoder)
       {
         decodedAssets[precompAsset.id] = precompAsset
         precompAssets[precompAsset.id] = precompAsset
-      } else if let imageAsset = try? container.decode(ImageAsset.self) {
+      } else if let imageAsset = try? ImageAsset(from: assetDecoder) {
         decodedAssets[imageAsset.id] = imageAsset
         imageAssets[imageAsset.id] = imageAsset
       }
