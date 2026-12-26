@@ -1,0 +1,2 @@
+Does not support Core Animation engine. Encountered compatibility issues:
+[Animated copies] The Core Animation rendering engine does not support animating multiple keyframes for repeater copies values, due to limitations of Core Animation.

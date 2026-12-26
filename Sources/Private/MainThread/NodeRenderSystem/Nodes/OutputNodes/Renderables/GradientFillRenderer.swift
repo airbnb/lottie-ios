@@ -141,30 +141,6 @@ private final class GradientFillLayer: CALayer {
 /// A rendered for a Path Fill
 final class GradientFillRenderer: PassThroughOutputNode, Renderable {
 
-  // MARK: Lifecycle
-
-  override init(parent: NodeOutput?) {
-    super.init(parent: parent)
-
-    maskLayer.fillColor = .rgb(1, 1, 1)
-    gradientLayer.mask = maskLayer
-
-    maskLayer.actions = [
-      "startPoint": NSNull(),
-      "endPoint": NSNull(),
-      "opacity": NSNull(),
-      "locations": NSNull(),
-      "colors": NSNull(),
-      "bounds": NSNull(),
-      "anchorPoint": NSNull(),
-      "isRadial": NSNull(),
-      "path": NSNull(),
-    ]
-    gradientLayer.actions = maskLayer.actions
-  }
-
-  // MARK: Internal
-
   var shouldRenderInContext = false
 
   var start = CGPoint.zero {
@@ -203,9 +179,10 @@ final class GradientFillRenderer: PassThroughOutputNode, Renderable {
     }
   }
 
-  var fillRule: CAShapeLayerFillRule {
-    get { maskLayer.fillRule }
-    set { maskLayer.fillRule = newValue }
+  var fillRule = CAShapeLayerFillRule.nonZero {
+    didSet {
+      hasUpdate = true
+    }
   }
 
   func render(_: CGContext) {
@@ -213,6 +190,23 @@ final class GradientFillRenderer: PassThroughOutputNode, Renderable {
   }
 
   func setupSublayers(layer: CAShapeLayer) {
+    let maskLayer = CAShapeLayer()
+    maskLayer.fillColor = .rgb(1, 1, 1)
+    maskLayer.actions = [
+      "startPoint": NSNull(),
+      "endPoint": NSNull(),
+      "opacity": NSNull(),
+      "locations": NSNull(),
+      "colors": NSNull(),
+      "bounds": NSNull(),
+      "anchorPoint": NSNull(),
+      "isRadial": NSNull(),
+      "path": NSNull(),
+    ]
+
+    let gradientLayer = GradientFillLayer()
+    gradientLayer.mask = maskLayer
+    gradientLayer.actions = maskLayer.actions
     layer.addSublayer(gradientLayer)
     layer.fillColor = nil
   }
@@ -220,7 +214,11 @@ final class GradientFillRenderer: PassThroughOutputNode, Renderable {
   func updateShapeLayer(layer: CAShapeLayer) {
     hasUpdate = false
 
-    guard let path = layer.path else {
+    guard
+      let path = layer.path,
+      let gradientLayer = layer.sublayers?.first as? GradientFillLayer,
+      let maskLayer = gradientLayer.mask as? CAShapeLayer
+    else {
       return
     }
 
@@ -230,6 +228,7 @@ final class GradientFillRenderer: PassThroughOutputNode, Renderable {
       y: -frame.origin.y / frame.size.height
     )
     maskLayer.path = path
+    maskLayer.fillRule = fillRule
     maskLayer.bounds = path.boundingBox
     maskLayer.anchorPoint = anchor
 
@@ -244,10 +243,5 @@ final class GradientFillRenderer: PassThroughOutputNode, Renderable {
     gradientLayer.opacity = Float(opacity)
     gradientLayer.type = type
   }
-
-  // MARK: Private
-
-  private let gradientLayer = GradientFillLayer()
-  private let maskLayer = CAShapeLayer()
 
 }
