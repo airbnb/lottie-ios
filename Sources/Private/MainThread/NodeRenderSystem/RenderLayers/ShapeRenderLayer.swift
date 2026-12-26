@@ -69,13 +69,13 @@ final class ShapeRenderLayer: ShapeContainerLayer {
     isHidden = !renderer.isEnabled
     guard isHidden == false else { return false }
     if let mirroredLayer = mirroredLayer as? ShapeRenderLayer {
-      return contentVersion != mirroredLayer.contentVersion
+      return contentID != mirroredLayer.contentID
     }
     return renderer.hasRenderUpdates(forFrame)
   }
 
   override func rebuildContents(forFrame _: CGFloat) {
-    contentVersion = (mirroredLayer as? ShapeRenderLayer)?.contentVersion ?? contentVersion + 1
+    contentID = (mirroredLayer as? ShapeRenderLayer)?.contentID ?? UUID()
     if renderer.shouldRenderInContext {
       if let newPath = renderer.outputPath {
         bounds = renderer.renderBoundsFor(newPath.boundingBox)
@@ -106,7 +106,7 @@ final class ShapeRenderLayer: ShapeContainerLayer {
 
   // MARK: Private
 
-  /// Increases each time the content is rebuilt, so that mirrors know when to rebuild theirs.
+  /// Changes each time the content is rebuilt, so that mirrors know when to rebuild theirs.
   /// The renderer can't tell them, since it clears its update flag after the first layer has used it.
-  private var contentVersion = 0
+  private var contentID = UUID()
 }
