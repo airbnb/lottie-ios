@@ -11,7 +11,7 @@ import Foundation
 // MARK: - AnyNodeProperty
 
 /// A property of a node. The node property holds a provider and a container
-protocol AnyNodeProperty {
+protocol AnyNodeProperty: AnyObject {
 
   /// The stored value container for the property
   var valueContainer: AnyValueContainer { get }

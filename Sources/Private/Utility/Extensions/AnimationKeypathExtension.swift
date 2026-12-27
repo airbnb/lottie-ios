@@ -9,7 +9,9 @@ import QuartzCore
 
 extension KeypathSearchable {
 
-  func animatorNodes(for keyPath: AnimationKeypath) -> [AnimatorNode]? {
+  func animatorNodes(for keyPath: AnimationKeypath, history: KeypathSearchHistory = KeypathSearchHistory()) -> [AnimatorNode]? {
+    guard history.shouldSearch(self, for: keyPath) else { return nil }
+
     // Make sure there is a current key path.
     guard let currentKey = keyPath.currentKey else { return nil }
 
@@ -39,7 +41,7 @@ extension KeypathSearchable {
 
     for childNode in childKeypaths {
       // Check if the child has any nodes matching the next keypath.
-      if let foundNodes = childNode.animatorNodes(for: nextKeypath) {
+      if let foundNodes = childNode.animatorNodes(for: nextKeypath, history: history) {
         results.append(contentsOf: foundNodes)
       }
 
@@ -47,7 +49,7 @@ extension KeypathSearchable {
       // but a node further down could match it as well. Keep digging!
       if
         keyPath.fuzzyWildcardEnds(at: keypathName),
-        let foundNodes = childNode.animatorNodes(for: keyPath)
+        let foundNodes = childNode.animatorNodes(for: keyPath, history: history)
       {
         results.append(contentsOf: foundNodes)
       }
@@ -60,7 +62,12 @@ extension KeypathSearchable {
     return results
   }
 
-  func nodeProperties(for keyPath: AnimationKeypath) -> [AnyNodeProperty]? {
+  func nodeProperties(
+    for keyPath: AnimationKeypath,
+    history: KeypathSearchHistory = KeypathSearchHistory()
+  ) -> [AnyNodeProperty]? {
+    guard history.shouldSearch(self, for: keyPath) else { return nil }
+
     guard let nextKeypath = keyPath.popKey(keypathName) else {
       /// Nope. Stop Search
       return nil
@@ -72,7 +79,8 @@ extension KeypathSearchable {
     /// Check if we have a property keypath yet
     if
       let propertyKey = nextKeypath.propertyKey,
-      let property = keypathProperties[propertyKey]
+      let property = keypathProperties[propertyKey],
+      history.isNewProperty(property)
     {
       /// We found a property!
       results.append(property)
@@ -81,7 +89,7 @@ extension KeypathSearchable {
     if nextKeypath.nextKeypath != nil {
       /// Now check child keypaths.
       for child in childKeypaths {
-        if let childProperties = child.nodeProperties(for: nextKeypath) {
+        if let childProperties = child.nodeProperties(for: nextKeypath, history: history) {
           results.append(contentsOf: childProperties)
         }
       }
@@ -91,14 +99,15 @@ extension KeypathSearchable {
       /// The key after the wildcard could also be a property of this node (e.g. "**.Color" in "Color.Color").
       if
         let propertyKey = keyPath.propertyKey,
-        let property = keypathProperties[propertyKey]
+        let property = keypathProperties[propertyKey],
+        history.isNewProperty(property)
       {
         results.append(property)
       }
 
       /// A node further down could match the key after the wildcard as well. Keep digging!
       for child in childKeypaths {
-        if let childProperties = child.nodeProperties(for: keyPath) {
+        if let childProperties = child.nodeProperties(for: keyPath, history: history) {
           results.append(contentsOf: childProperties)
         }
       }
@@ -111,7 +120,9 @@ extension KeypathSearchable {
     return results
   }
 
-  func layer(for keyPath: AnimationKeypath) -> CALayer? {
+  func layer(for keyPath: AnimationKeypath, history: KeypathSearchHistory = KeypathSearchHistory()) -> CALayer? {
+    guard history.shouldSearch(self, for: keyPath) else { return nil }
+
     if keyPath.nextKeypath == nil, let layerKey = keyPath.currentKey, layerKey.equalsKeypath(keypathName) {
       /// We found our layer!
       return keypathLayer
@@ -128,7 +139,7 @@ extension KeypathSearchable {
 
     /// Now check child keypaths.
     for child in childKeypaths {
-      if let layer = child.layer(for: nextKeypath) {
+      if let layer = child.layer(for: nextKeypath, history: history) {
         return layer
       }
     }
@@ -136,7 +147,7 @@ extension KeypathSearchable {
     if keyPath.fuzzyWildcardEnds(at: keypathName) {
       /// A layer further down could match the key after the wildcard as well. Keep digging!
       for child in childKeypaths {
-        if let layer = child.layer(for: keyPath) {
+        if let layer = child.layer(for: keyPath, history: history) {
           return layer
         }
       }
@@ -198,6 +209,37 @@ extension KeypathSearchable {
 
     return allKeypaths
   }
+}
+
+// MARK: - KeypathSearchHistory
+
+/// The nodes that one keypath search visited and the properties that it found. With several fuzzy wildcards
+/// in the keypath, a search can reach the same node in many ways.
+final class KeypathSearchHistory {
+
+  // MARK: Internal
+
+  /// Whether the search reaches the node with this keypath for the first time
+  func shouldSearch(_ node: KeypathSearchable, for keyPath: AnimationKeypath) -> Bool {
+    // A search only removes keys from the start of the keypath, so their count tells which keys are left.
+    visits.insert(Visit(node: ObjectIdentifier(node), remainingKeys: keyPath.keys.count)).inserted
+  }
+
+  /// Whether the search finds the property for the first time. One node can match with different remaining
+  /// keys (e.g. "**.A.**.Color" and "**.Color" in "A.A").
+  func isNewProperty(_ property: AnyNodeProperty) -> Bool {
+    properties.insert(ObjectIdentifier(property)).inserted
+  }
+
+  // MARK: Private
+
+  private struct Visit: Hashable {
+    let node: ObjectIdentifier
+    let remainingKeys: Int
+  }
+
+  private var visits = Set<Visit>()
+  private var properties = Set<ObjectIdentifier>()
 }
 
 extension AnimationKeypath {

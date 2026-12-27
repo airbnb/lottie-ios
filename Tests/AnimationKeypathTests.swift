@@ -168,6 +168,51 @@ final class AnimationKeypathTests: XCTestCase {
     XCTAssertNil(animationLayer.animatorNodes(for: "*.card_depth.Fill 1"))
   }
 
+  func testKeypathWithSeveralFuzzyWildcardsFindsEachResultOnce() throws {
+    // 20 nested groups with the same name
+    var outerGroup: GroupNode?
+    for _ in 0..<20 {
+      let tree = NodeTree()
+      tree.childrenNodes = outerGroup.map { [$0] } ?? []
+      outerGroup = GroupNode(name: "A", parentNode: nil, tree: tree)
+    }
+
+    let group = try XCTUnwrap(outerGroup)
+    let wildcards = String(repeating: "**.A.", count: 6)
+
+    // The last "A" key can match all groups except the ones that the "A" keys before it need
+    let nodes = try XCTUnwrap(group.animatorNodes(for: AnimationKeypath(keypath: wildcards + "**.A")))
+    XCTAssertEqual(nodes.count, 14)
+    XCTAssertEqual(Set(nodes.map { ObjectIdentifier($0) }).count, 14)
+
+    let properties = try XCTUnwrap(group.nodeProperties(for: AnimationKeypath(keypath: wildcards + "Opacity")))
+    XCTAssertEqual(properties.count, 15)
+
+    // A group can match both as the "A" key and as a node of the second wildcard
+    let propertiesOfAllGroups = try XCTUnwrap(group.nodeProperties(for: "**.A.**.Opacity"))
+    XCTAssertEqual(propertiesOfAllGroups.count, 20)
+  }
+
+  func testKeypathWithSeveralFuzzyWildcardsSearchesEachNodeOnce() {
+    // 10 nested nodes with the same name, and a keypath that matches none of them
+    let nodes = (0..<10).map { _ in SearchCountingNode() }
+    for (parent, child) in zip(nodes, nodes.dropFirst()) {
+      parent.children = [child]
+    }
+
+    let keypath = AnimationKeypath(keypath: String(repeating: "**.A.", count: 4) + "None")
+    XCTAssertNil(nodes[0].nodeProperties(for: keypath))
+    XCTAssertNil(nodes[0].animatorNodes(for: keypath))
+    XCTAssertNil(nodes[0].layer(for: keypath))
+
+    // Each of the three searches can visit a node once for each number of remaining keys,
+    // and a visit reads the children at most twice
+    let limit = 3 * 2 * keypath.keys.count
+    for node in nodes {
+      XCTAssertLessThanOrEqual(node.childKeypathsReadCount, limit)
+    }
+  }
+
   /// The Core Animation engine supports a subset of the keypaths supported by the Main Thread engine.
   /// All keypaths that are supported in the Core Animation engine should also be supported by the Main Thread engine.
   func testCoreAnimationEngineKeypathCompatibility() async {
@@ -203,6 +248,21 @@ final class AnimationKeypathTests: XCTestCase {
   }
 
   // MARK: Private
+
+  /// A node named "A" that counts how many times a keypath search reads its children
+  private final class SearchCountingNode: KeypathSearchable {
+    let keypathName = "A"
+    let keypathProperties = [String: AnyNodeProperty]()
+    let keypathLayer: CALayer? = nil
+
+    var children = [KeypathSearchable]()
+    private(set) var childKeypathsReadCount = 0
+
+    var childKeypaths: [KeypathSearchable] {
+      childKeypathsReadCount += 1
+      return children
+    }
+  }
 
   /// All of the sample animations with custom value providers defined in `SnapshotConfiguration.swift`
   /// should also participate in more in-depth tests for `AnimationKeypath` generation.
