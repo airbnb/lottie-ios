@@ -43,11 +43,10 @@ extension KeypathSearchable {
         results.append(contentsOf: foundNodes)
       }
 
-      // In this case the current key is fuzzy, and both child and self match the next keyname. Keep digging!
+      // In this case the current key is fuzzy and self matches the next keyname,
+      // but a node further down could match it as well. Keep digging!
       if
-        currentKey.keyPathType == .fuzzyWildcard,
-        let nextKeypath = keyPath.nextKeypath,
-        nextKeypath.equalsKeypath(childNode.keypathName),
+        keyPath.fuzzyWildcardEnds(at: keypathName),
         let foundNodes = childNode.animatorNodes(for: keyPath)
       {
         results.append(contentsOf: foundNodes)
@@ -88,6 +87,23 @@ extension KeypathSearchable {
       }
     }
 
+    if keyPath.fuzzyWildcardEnds(at: keypathName) {
+      /// The key after the wildcard could also be a property of this node (e.g. "**.Color" in "Color.Color").
+      if
+        let propertyKey = keyPath.propertyKey,
+        let property = keypathProperties[propertyKey]
+      {
+        results.append(property)
+      }
+
+      /// A node further down could match the key after the wildcard as well. Keep digging!
+      for child in childKeypaths {
+        if let childProperties = child.nodeProperties(for: keyPath) {
+          results.append(contentsOf: childProperties)
+        }
+      }
+    }
+
     guard results.count > 0 else {
       return nil
     }
@@ -105,12 +121,27 @@ extension KeypathSearchable {
       return nil
     }
 
+    if nextKeypath.currentKey == nil {
+      /// The key after a fuzzy wildcard was the final key, and it matched this layer!
+      return keypathLayer
+    }
+
     /// Now check child keypaths.
     for child in childKeypaths {
       if let layer = child.layer(for: nextKeypath) {
         return layer
       }
     }
+
+    if keyPath.fuzzyWildcardEnds(at: keypathName) {
+      /// A layer further down could match the key after the wildcard as well. Keep digging!
+      for child in childKeypaths {
+        if let layer = child.layer(for: keyPath) {
+          return layer
+        }
+      }
+    }
+
     return nil
   }
 
@@ -232,6 +263,17 @@ extension AnimationKeypath {
     }
 
     return AnimationKeypath(keys: newKeys)
+  }
+
+  /// Whether the current key is a fuzzy wildcard and the key after it matches the keyname.
+  /// `popKey` removes both keys in this case, but the wildcard could also match this keyname
+  /// and end at a node further down (e.g. "**.Group 1.Color" in "Group 1.Group 1.Color").
+  func fuzzyWildcardEnds(at keyname: String) -> Bool {
+    guard currentKey?.keyPathType == .fuzzyWildcard, let nextKeypath else {
+      return false
+    }
+
+    return nextKeypath.equalsKeypath(keyname)
   }
 
   func appendingKey(_ key: String) -> AnimationKeypath {

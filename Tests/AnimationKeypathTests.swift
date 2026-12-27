@@ -133,6 +133,41 @@ final class AnimationKeypathTests: XCTestCase {
     XCTAssertNotNil(animationView.animationLayer?.layer(for: "Success.*.Fish1Tail 7"))
   }
 
+  func testLayerForKeypathWithFuzzyWildcard() throws {
+    let animationView = LottieAnimationView(
+      animation: Samples.animation(named: "Boat_Loader"),
+      configuration: LottieConfiguration(renderingEngine: .mainThread)
+    )
+
+    let animationLayer = try XCTUnwrap(animationView.animationLayer)
+    let fishLayer = try XCTUnwrap(animationLayer.layer(for: "Success.FishComplete"))
+    let tailLayer = try XCTUnwrap(animationLayer.layer(for: "Success.FishComplete.Fish1Tail 7"))
+
+    XCTAssertIdentical(animationLayer.layer(for: "**.FishComplete"), fishLayer)
+    XCTAssertIdentical(animationLayer.layer(for: "**.Fish1Tail 7"), tailLayer)
+    XCTAssertIdentical(animationLayer.layer(for: "Success.**.Fish1Tail 7"), tailLayer)
+    XCTAssertIdentical(animationLayer.layer(for: "**.*.Fish1Tail 7"), tailLayer)
+    XCTAssertNil(animationLayer.layer(for: "**.Fish1Tail 7.FishComplete"))
+  }
+
+  func testAnimatorNodesForKeypathWithNestedGroupsWithSameName() throws {
+    let animationView = LottieAnimationView(
+      animation: Samples.animation(named: "Issues/issue_1664"),
+      configuration: LottieConfiguration(renderingEngine: .mainThread)
+    )
+
+    let animationLayer = try XCTUnwrap(animationView.animationLayer)
+    let fillNode = try XCTUnwrap(animationLayer.animatorNodes(for: "card_depth.base_color.card_depth.Fill 1")?.first)
+
+    // The "card_depth" layer contains another "card_depth" group further down
+    let foundNodes = try XCTUnwrap(animationLayer.animatorNodes(for: "**.card_depth.Fill 1"))
+    XCTAssertEqual(foundNodes.count, 1)
+    XCTAssertIdentical(foundNodes.first, fillNode)
+
+    // "*" matches exactly one key, so it doesn't search further down
+    XCTAssertNil(animationLayer.animatorNodes(for: "*.card_depth.Fill 1"))
+  }
+
   /// The Core Animation engine supports a subset of the keypaths supported by the Main Thread engine.
   /// All keypaths that are supported in the Core Animation engine should also be supported by the Main Thread engine.
   func testCoreAnimationEngineKeypathCompatibility() async {

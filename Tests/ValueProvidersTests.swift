@@ -28,6 +28,36 @@ final class ValueProvidersTests: XCTestCase {
     XCTAssertEqual(originalColor, LottieColor(r: 0.4, g: 0.16, b: 0.7, a: 1))
   }
 
+  func testFuzzyWildcardMatchesNestedGroupsWithSameName() throws {
+    let animationView = LottieAnimationView(
+      animation: Samples.animation(named: "Issues/issue_1847"),
+      configuration: .init(renderingEngine: .mainThread)
+    )
+
+    // The "Ellipse 1-stroke" layer has a group that is also named "Ellipse 1-stroke"
+    let keypath = AnimationKeypath(keypath: "Ellipse 1-composition.Ellipse 1-stroke.Ellipse 1-stroke.Stroke 1.Color")
+    let originalColor = try XCTUnwrap(animationView.getValue(for: keypath, atFrame: 0) as? LottieColor)
+    XCTAssertNotEqual(originalColor, .red)
+
+    let wildcardKeypath = AnimationKeypath(keypath: "**.Ellipse 1-stroke.Stroke 1.Color")
+    animationView.setValueProvider(ColorValueProvider(.red), keypath: wildcardKeypath)
+    XCTAssertEqual(animationView.getValue(for: keypath, atFrame: 0) as? LottieColor, .red)
+
+    animationView.removeValueProvider(for: wildcardKeypath)
+    XCTAssertEqual(animationView.getValue(for: keypath, atFrame: 0) as? LottieColor, originalColor)
+  }
+
+  func testFuzzyWildcardMatchesPropertyWithSameNameAsNode() {
+    let animationView = LottieAnimationView(
+      animation: Samples.animation(named: "Boat_Loader"),
+      configuration: .init(renderingEngine: .mainThread)
+    )
+
+    // The "Path" property belongs to a shape that is also named "Path"
+    XCTAssertNotNil(animationView.getValue(for: "Boat.Boat_Water_Loop.Air.Group.Path.Path", atFrame: 0))
+    XCTAssertNotNil(animationView.getValue(for: "Boat.Boat_Water_Loop.Air.Group.**.Path", atFrame: 0))
+  }
+
   func testValueProviderSetBeforeAnimationIsLoaded() throws {
     let animation = try XCTUnwrap(Samples.animation(named: "HamburgerArrow"))
     let animationView = LottieAnimationView(configuration: .init(renderingEngine: .mainThread))
