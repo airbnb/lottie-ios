@@ -14,6 +14,14 @@ import XCTest
 
 final class ParsingTests: XCTestCase {
 
+  func testTextDocumentWithoutTrackingIsParsed() throws {
+    let json = Data(#"{ "t": "Hello", "f": "Helvetica", "s": 80, "fc": [0, 0, 0], "j": 2 }"#.utf8)
+    let dictionary = try XCTUnwrap(JSONSerialization.jsonObject(with: json) as? [String: Any])
+
+    XCTAssertEqual(try JSONDecoder().decode(TextDocument.self, from: json).tracking, 0)
+    XCTAssertEqual(try TextDocument(dictionary: dictionary).tracking, 0)
+  }
+
   func testParsingIsTheSameForBothImplementations() throws {
     for url in Samples.sampleAnimationURLs {
       guard url.pathExtension == "json" else { continue }

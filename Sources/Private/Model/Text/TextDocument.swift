@@ -29,7 +29,7 @@ final class TextDocument: Codable, DictionaryInitializable, AnyInitializable {
     fontSize = try container.decode(Double.self, forKey: .fontSize)
     fontFamily = try container.decode(String.self, forKey: .fontFamily)
     justification = try container.decode(TextJustification.self, forKey: .justification)
-    tracking = try container.decode(Int.self, forKey: .tracking)
+    tracking = try container.decodeIfPresent(Int.self, forKey: .tracking) ?? 0
     lineHeight = try container.decodeIfPresent(Double.self, forKey: .lineHeight) ?? 0
     baseline = try container.decodeIfPresent(Double.self, forKey: .baseline)
     fillColorData = try container.decodeIfPresent(LottieColor.self, forKey: .fillColorData)
@@ -49,7 +49,7 @@ final class TextDocument: Codable, DictionaryInitializable, AnyInitializable {
       throw InitializableError.invalidInput()
     }
     self.justification = justification
-    tracking = try dictionary.value(for: CodingKeys.tracking)
+    tracking = try dictionary.value(for: CodingKeys.tracking) ?? 0
     lineHeight = (try? dictionary.value(for: CodingKeys.lineHeight)) ?? 0
     baseline = try dictionary.value(for: CodingKeys.baseline)
     if let fillColorRawValue = dictionary[CodingKeys.fillColorData.rawValue] {
