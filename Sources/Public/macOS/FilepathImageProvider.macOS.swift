@@ -37,9 +37,7 @@ public final class FilepathImageProvider: AnimationImageProvider {
 
   public func imageForAsset(asset: ImageAsset) -> CGImage? {
     if
-      asset.name.hasPrefix("data:"),
-      let url = URL(string: asset.name),
-      let data = try? Data(contentsOf: url),
+      let data = Data(dataString: asset.name, options: .legacy),
       let image = NSImage(data: data)
     {
       return image.lottie_CGImage

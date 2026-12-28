@@ -93,7 +93,7 @@ extension Data {
   init?(dataString: String, options: DataURLReadOptions = []) {
     let trimmedDataString = dataString.trimmingCharacters(in: .whitespacesAndNewlines)
     guard
-      dataString.hasPrefix("data:"),
+      trimmedDataString.hasPrefix("data:"),
       let url = URL(string: trimmedDataString)
     else {
       return nil

@@ -34,6 +34,31 @@ final class DataURLTests: XCTestCase {
     XCTAssertEqual(data, legacyData)
   }
 
+  func testDataURLWithSurroundingWhitespace() throws {
+    let dataString = " \n\tdata:image/png;base64,\(red5x5Base64)\r\n "
+    let expected = try XCTUnwrap(Data(base64Encoded: red5x5Base64))
+    XCTAssertEqual(Data(dataString: dataString), expected)
+    XCTAssertEqual(Data(dataString: dataString, options: .legacy), expected)
+  }
+
+  func testFilepathImageProviderLoadsPaddedDataURL() throws {
+    let provider = FilepathImageProvider(filepath: FileManager.default.temporaryDirectory)
+    // Filepath providers also support percent escapes in the payload.
+    let escaped = red5x5Base64.replacingOccurrences(of: "i", with: "%69")
+    for payload in [red5x5Base64, escaped] {
+      let asset = try ImageAsset(dictionary: [
+        "id": "embedded",
+        "p": "  data:image/png;base64,\(payload)\n",
+        "u": "",
+        "w": 5.0,
+        "h": 5.0,
+      ])
+      let image = try XCTUnwrap(provider.imageForAsset(asset: asset))
+      XCTAssertEqual(image.width, 5)
+      XCTAssertEqual(image.height, 5)
+    }
+  }
+
   func testValidDataURLWithoutBase64() throws {
     let dataString = "data:image/png,\(red5x5)"
     // Since ;base64 is missing still prints nil host warnings.
