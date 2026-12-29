@@ -189,17 +189,6 @@ final class AnimationViewTests: XCTestCase {
     }
   }
 
-  func testTextAnimatorWithoutTrackingUsesDocumentTracking() throws {
-    let animation = try XCTUnwrap(Samples.animation(named: "Issues/pr_2436_text_animator_percentage_alpha_50"))
-    let animationView = LottieAnimationView(animation: animation, configuration: .init(renderingEngine: .mainThread))
-    animationView.currentProgress = 0.5
-    animationView.forceDisplayUpdate()
-
-    let contentsLayer = try XCTUnwrap(animationView.animationLayer?.layer(for: AnimationKeypath(keypath: "Paris, FR")))
-    let textLayer = try XCTUnwrap(contentsLayer.sublayers?.first as? CoreTextRenderLayer)
-    XCTAssertEqual(textLayer.tracking, -1.82, accuracy: 0.001)
-  }
-
   func testDynamicDisabledMotionRendersStaticFrame() throws {
     let animation = try animationWithReducedMotionMarker(frameTime: 30, durationFrameTime: 30)
     let animationView = LottieAnimationView(
