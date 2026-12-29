@@ -21,8 +21,18 @@ public final class DotLottieFile {
   ///  - filename: Name of .lottie file
   ///  - Returns: Deserialized `DotLottie`. Optional.
   init(data: Data, filename: String) throws {
-    fileUrl = DotLottieUtils.tempDirectoryURL.appendingPathComponent(filename.asFilename())
-    try decompress(data: data, to: fileUrl)
+    // The caller's archive may already be in the temporary directory.
+    // Give each load its own directory, even for files with the same name.
+    let directory = DotLottieUtils.tempDirectoryURL.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
+    defer { try? FileManager.default.removeItem(at: directory) }
+
+    let archive = directory.appendingPathComponent(filename.asFilename() + ".lottie")
+    fileUrl = directory.appendingPathComponent("contents")
+    try data.write(to: archive)
+    try FileManager.default.createDirectory(at: fileUrl, withIntermediateDirectories: false)
+    try FileManager.default.unzipItem(at: archive, to: fileUrl)
+    try loadContent()
   }
 
   // MARK: Public
@@ -103,32 +113,6 @@ public final class DotLottieFile {
   private static let manifestFileName = "manifest.json"
 
   private let fileUrl: URL
-
-  /// Decompresses .lottie file from `URL` and saves to local temp folder
-  ///
-  /// - Parameters:
-  ///  - url: url to .lottie file
-  ///  - destinationURL: url to destination of decompression contents
-  private func decompress(from url: URL, to destinationURL: URL) throws {
-    try? FileManager.default.removeItem(at: destinationURL)
-    try FileManager.default.createDirectory(at: destinationURL, withIntermediateDirectories: true, attributes: nil)
-    try FileManager.default.unzipItem(at: url, to: destinationURL)
-    try loadContent()
-    try? FileManager.default.removeItem(at: destinationURL)
-    try? FileManager.default.removeItem(at: url)
-  }
-
-  /// Decompresses .lottie file from `Data` and saves to local temp folder
-  ///
-  /// - Parameters:
-  ///  - url: url to .lottie file
-  ///  - destinationURL: url to destination of decompression contents
-  private func decompress(data: Data, to destinationURL: URL) throws {
-    let url = destinationURL.appendingPathExtension("lottie")
-    try FileManager.default.createDirectory(at: destinationURL, withIntermediateDirectories: true, attributes: nil)
-    try data.write(to: url)
-    try decompress(from: url, to: destinationURL)
-  }
 
   /// Loads file content to memory
   private func loadContent() throws {

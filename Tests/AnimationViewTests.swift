@@ -40,6 +40,20 @@ final class AnimationViewTests: XCTestCase {
     wait(for: [expectation], timeout: 0.25)
   }
 
+  func testLoadingDotLottieFromTemporaryDirectoryPreservesSource() async throws {
+    let data = try Bundle.lottie.dotLottieData("DotLottie/animation", subdirectory: Samples.directoryName)
+    let url = FileManager.default.temporaryDirectory
+      .appendingPathComponent(UUID().uuidString)
+      .appendingPathExtension("lottie")
+    try data.write(to: url)
+    defer { try? FileManager.default.removeItem(at: url) }
+
+    let file = try await DotLottieFile.loadedFrom(filepath: url.path, dotLottieCache: nil)
+
+    XCTAssertFalse(file.animations.isEmpty)
+    XCTAssertEqual(try Data(contentsOf: url), data)
+  }
+
   func testLoadDotLottieFileAsyncWithCompletionClosure() {
     let expectation = XCTestExpectation(description: "completion closure is called")
 
