@@ -11,6 +11,20 @@ import XCTest
 @MainActor
 final class ValueProvidersTests: XCTestCase {
 
+  func testKeyframeEqualityWithSpatialTangents() {
+    let incoming = LottieVector3D(x: Double(1), y: 2, z: 0)
+    let outgoing = LottieVector3D(x: Double(3), y: 4, z: 0)
+    let keyframe = Keyframe(0, spatialInTangent: incoming, spatialOutTangent: outgoing)
+    let equivalent = Keyframe(0, spatialInTangent: incoming, spatialOutTangent: outgoing)
+    let different = Keyframe(0, spatialInTangent: outgoing, spatialOutTangent: outgoing)
+
+    XCTAssertEqual(keyframe, keyframe)
+    XCTAssertEqual(keyframe, equivalent)
+    XCTAssertTrue(Set([keyframe]).contains(equivalent))
+    XCTAssertNotEqual(keyframe, different)
+    XCTAssertNotEqual(different, keyframe)
+  }
+
   func testGetValue() async throws {
     let optionalAnimationView = await SnapshotConfiguration.makeAnimationView(
       for: "HamburgerArrow",
