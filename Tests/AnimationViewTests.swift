@@ -148,6 +148,12 @@ final class AnimationViewTests: XCTestCase {
               description: "Finished playing case \(test) on engine: \(engine.label)"
             )
 
+            // Fulfilled once both of the closures below have run, even if that is after this case has timed out
+            let closuresCalledExpectation = XCTestExpectation(
+              description: "Called both closures of case \(test) on engine: \(engine.label)"
+            )
+            closuresCalledExpectation.expectedFulfillmentCount = 2
+
             animationView.play(fromFrame: values.fromFrame, toFrame: values.toFrame, loopMode: .playOnce) { finished in
               XCTAssertTrue(
                 finished,
@@ -167,6 +173,7 @@ final class AnimationViewTests: XCTestCase {
               )
 
               animationCompleteExpectation.fulfill()
+              closuresCalledExpectation.fulfill()
             }
 
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
@@ -194,9 +201,16 @@ final class AnimationViewTests: XCTestCase {
                 distanceFromStartFrame < distanceFromEndFrame,
                 "Failed case \(test) on engine: \(engine.label)"
               )
+
+              closuresCalledExpectation.fulfill()
             }
 
             wait(for: [animationPlayingExpectation, animationCompleteExpectation], timeout: 1.0)
+
+            // If this case timed out, stop the animation and wait for its closures here.
+            // Otherwise they could run after this test has ended, and their failures would be reported in the next test.
+            animationView.stop()
+            wait(for: [closuresCalledExpectation], timeout: 5.0)
           }
         }
       }
