@@ -74,7 +74,7 @@ extension Keyframe: Equatable where T: Equatable {
       && lhs.isHold == rhs.isHold
       && lhs.inTangent == rhs.inTangent
       && lhs.outTangent == rhs.outTangent
-      && lhs.spatialInTangent == rhs.spatialOutTangent
+      && lhs.spatialInTangent == rhs.spatialInTangent
       && lhs.spatialOutTangent == rhs.spatialOutTangent
   }
 }
