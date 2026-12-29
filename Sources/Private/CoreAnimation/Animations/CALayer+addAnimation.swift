@@ -264,17 +264,23 @@ extension CALayer {
 
     let animation = CAKeyframeAnimation(keyPath: property.caLayerKeypath)
 
-    // Position animations define a `CGPath` curve that should be followed,
+    // Position animations define a `CGPath` that should be followed,
     // instead of animating directly between keyframe point values.
     if property.caLayerKeypath == LayerProperty<CGPoint>.position.caLayerKeypath {
-      animation.path = try path(keyframes: keyframes, value: { value in
-        guard let point = try keyframeValueMapping(value) as? CGPoint else {
-          context.logger.assertionFailure("Cannot create point from keyframe with value \(value)")
-          return .zero
+      let positionKeyframes = try keyframes.map { keyframe -> Keyframe<CGPoint> in
+        let value = try keyframeValueMapping(keyframe.value)
+        if !(value is CGPoint) {
+          context.logger.assertionFailure("Cannot create point from keyframe with value \(keyframe.value)")
         }
 
-        return point
-      })
+        return keyframe.withValue(value as? CGPoint ?? .zero)
+      }
+
+      animation.path = path(
+        keyframes: positionKeyframes,
+        keyTimes: &keyTimes,
+        timingFunctions: &timingFunctions
+      )
     }
 
     // All other types of keyframes provide individual values that are interpolated by Core Animation
@@ -344,38 +350,50 @@ extension CALayer {
 
   /// Creates a `CGPath` for the given `position` keyframes,
   /// which accounts for `spatialInTangent`s and `spatialOutTangents`
-  private func path<KeyframeValue>(
-    keyframes positionKeyframes: [Keyframe<KeyframeValue>],
-    value keyframeValueMapping: (KeyframeValue) throws -> CGPoint
-  ) rethrows -> CGPath {
-    let path = CGMutablePath()
+  ///  - The progress between two keyframes is the _distance_ travelled along the curve
+  ///    between them. Core Animation would instead use it as the parameter of the Bezier curve,
+  ///    which moves at a different speed. To prevent this, the path only consists of lines:
+  ///    curves are split into one line per frame, which adds `keyTimes` and `timingFunctions`.
+  private func path(
+    keyframes: [Keyframe<CGPoint>],
+    keyTimes: inout [NSNumber],
+    timingFunctions: inout [CAMediaTimingFunction]
+  ) -> CGPath {
+    var points = [CGPoint]()
+    var pathKeyTimes = [NSNumber]()
+    var pathTimingFunctions = [CAMediaTimingFunction]()
 
-    for (index, keyframe) in positionKeyframes.enumerated() {
-      if index == positionKeyframes.indices.first {
-        path.move(to: try keyframeValueMapping(keyframe.value))
+    for (index, keyframe) in keyframes.enumerated() {
+      points.append(keyframe.value)
+      pathKeyTimes.append(keyTimes[index])
+
+      guard index != keyframes.indices.last else { break }
+      let nextKeyframe = keyframes[index + 1]
+
+      guard keyframe.isCurved(to: nextKeyframe) else {
+        pathTimingFunctions.append(timingFunctions[index])
+        continue
       }
 
-      if index != positionKeyframes.indices.last {
-        let nextKeyframe = positionKeyframes[index + 1]
+      let startKeyTime = keyTimes[index].doubleValue
+      let endKeyTime = keyTimes[index + 1].doubleValue
 
-        if
-          let controlPoint1 = keyframe.spatialOutTangent?.pointValue,
-          let controlPoint2 = nextKeyframe.spatialInTangent?.pointValue,
-          !(controlPoint1 == .zero && controlPoint2 == .zero)
-        {
-          path.addCurve(
-            to: try keyframeValueMapping(nextKeyframe.value),
-            control1: try keyframeValueMapping(keyframe.value) + controlPoint1,
-            control2: try keyframeValueMapping(nextKeyframe.value) + controlPoint2
-          )
-        }
-
-        else {
-          path.addLine(to: try keyframeValueMapping(nextKeyframe.value))
-        }
+      for time in stride(from: keyframe.time + 1, to: nextKeyframe.time, by: 1) {
+        let progress = keyframe.interpolatedProgress(nextKeyframe, keyTime: time)
+        let timeProgress = Double((time - keyframe.time) / (nextKeyframe.time - keyframe.time))
+        points.append(keyframe.interpolate(to: nextKeyframe, progress: progress))
+        pathKeyTimes.append(NSNumber(value: startKeyTime + (endKeyTime - startKeyTime) * timeProgress))
+        pathTimingFunctions.append(CAMediaTimingFunction(name: .linear))
       }
+
+      pathTimingFunctions.append(CAMediaTimingFunction(name: .linear))
     }
 
+    keyTimes = pathKeyTimes
+    timingFunctions = pathTimingFunctions
+
+    let path = CGMutablePath()
+    path.addLines(between: points)
     path.closeSubpath()
     return path
   }
@@ -436,6 +454,22 @@ extension CALayer {
     }
   }
 
+}
+
+extension Keyframe where T == CGPoint {
+  /// Whether the spatial tangents define a curve between this keyframe and the next one,
+  /// instead of a straight line
+  fileprivate func isCurved(to nextKeyframe: Keyframe<CGPoint>) -> Bool {
+    guard
+      !isHold,
+      let outTangent = spatialOutTangent?.pointValue,
+      let inTangent = nextKeyframe.spatialInTangent?.pointValue
+    else { return false }
+
+    let controlPoint1 = value + outTangent
+    let controlPoint2 = nextKeyframe.value + inTangent
+    return !value.colinear(controlPoint1, controlPoint2) || !controlPoint1.colinear(controlPoint2, nextKeyframe.value)
+  }
 }
 
 extension RandomAccessCollection {
