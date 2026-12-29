@@ -232,9 +232,9 @@ final class TextOutputNode: NodeOutput {
     }
   }
 
-  var tracking: CGFloat {
+  var tracking: CGFloat? {
     get {
-      _tracking ?? parentTextNode?.tracking ?? 0
+      _tracking ?? parentTextNode?.tracking
     }
     set {
       _tracking = newValue
@@ -336,7 +336,7 @@ final class TextAnimatorNode: AnimatorNode {
     textOutputNode.opacity = 1.0
     textOutputNode.strokeColor = textAnimatorProperties.strokeColor?.value.cgColorValue
     textOutputNode.fillColor = textAnimatorProperties.fillColor?.value.cgColorValue
-    textOutputNode.tracking = textAnimatorProperties.tracking?.value.cgFloatValue ?? 1
+    textOutputNode.tracking = textAnimatorProperties.tracking?.value.cgFloatValue
     textOutputNode.strokeWidth = textAnimatorProperties.strokeWidth?.value.cgFloatValue ?? 0
     textOutputNode.start = textAnimatorProperties.start?.value.cgFloatValue
     textOutputNode.end = textAnimatorProperties.end?.value.cgFloatValue
