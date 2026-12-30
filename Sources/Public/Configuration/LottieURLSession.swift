@@ -34,6 +34,11 @@ extension URLSession: LottieURLSession {
 
 /// Tracks the single request made by an async URL load. The cancellation handler
 /// can run concurrently with the session creating its data task.
+///
+/// The compiler can't verify NSLock protection, and Mutex requires newer OS
+/// versions than Lottie supports. Both mutable fields are only accessed under
+/// the lock. Calls to the underlying session and task happen outside it.
+// swiftlint:disable:next no_unchecked_sendable
 final class CancellableLottieURLSession: LottieURLSession, @unchecked Sendable {
 
   // MARK: Lifecycle
