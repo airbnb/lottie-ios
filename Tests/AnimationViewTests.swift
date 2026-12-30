@@ -40,6 +40,39 @@ final class AnimationViewTests: XCTestCase {
     wait(for: [expectation], timeout: 0.25)
   }
 
+  func testCancelAnimationWhileCreatingDataTask() async throws {
+    let url = try XCTUnwrap(Bundle.lottie.url(
+      forResource: "HamburgerArrow",
+      withExtension: "json",
+      subdirectory: Samples.directoryName
+    ))
+    let task = Task {
+      await LottieAnimation.loadedFrom(url: url, session: CancellingURLSession(), animationCache: nil)
+    }
+
+    let animation = await task.value
+    XCTAssertTrue(task.isCancelled)
+    XCTAssertNil(animation)
+  }
+
+  func testCancelDotLottieWhileCreatingDataTask() async throws {
+    let url = try XCTUnwrap(Bundle.lottie.url(
+      forResource: "DotLottie/animation",
+      withExtension: "lottie",
+      subdirectory: Samples.directoryName
+    ))
+    let task = Task {
+      try await DotLottieFile.loadedFrom(url: url, session: CancellingURLSession(), dotLottieCache: nil)
+    }
+
+    do {
+      _ = try await task.value
+      XCTFail("Expected the download to be cancelled")
+    } catch {
+      XCTAssertEqual((error as? URLError)?.code, .cancelled)
+    }
+  }
+
   func testLoadingDotLottieFromTemporaryDirectoryPreservesSource() async throws {
     let data = try Bundle.lottie.dotLottieData("DotLottie/animation", subdirectory: Samples.directoryName)
     let url = FileManager.default.temporaryDirectory
@@ -350,6 +383,20 @@ final class AnimationViewTests: XCTestCase {
     return try LottieAnimation.from(data: JSONSerialization.data(withJSONObject: json))
   }
 
+}
+
+// MARK: - CancellingURLSession
+
+private struct CancellingURLSession: LottieURLSession {
+  func lottieDataTask(
+    with url: URL,
+    completionHandler: @escaping @Sendable (Data?, URLResponse?, (any Error)?) -> Void
+  ) -> URLSessionDataTask? {
+    let task = URLSession.shared.dataTask(with: url, completionHandler: completionHandler)
+    // Cancel synchronously before the loader has a reference to the data task.
+    withUnsafeCurrentTask { $0?.cancel() }
+    return task
+  }
 }
 
 // MARK: - HardcodedReducedMotionOptionProvider

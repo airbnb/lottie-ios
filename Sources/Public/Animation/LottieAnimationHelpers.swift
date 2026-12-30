@@ -172,11 +172,10 @@ extension LottieAnimation {
     session: LottieURLSession = LottieConfiguration.defaultURLSession,
     animationCache: AnimationCacheProvider? = LottieAnimationCache.shared
   ) async -> LottieAnimation? {
-    var dataTask: URLSessionDataTask?
-    let cancelTask = { dataTask?.cancel() }
+    let session = CancellableLottieURLSession(session)
     return await withTaskCancellationHandler {
       await withCheckedContinuation { continuation in
-        dataTask = LottieAnimation.loadedFrom(
+        LottieAnimation.loadedFrom(
           url: url,
           session: session,
           closure: { result in
@@ -186,7 +185,7 @@ extension LottieAnimation {
         )
       }
     } onCancel: {
-      cancelTask()
+      session.cancel()
     }
   }
 

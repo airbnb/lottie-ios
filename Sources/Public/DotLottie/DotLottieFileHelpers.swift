@@ -274,16 +274,15 @@ extension DotLottieFile {
     session: LottieURLSession = LottieConfiguration.defaultURLSession,
     dotLottieCache: DotLottieCacheProvider? = DotLottieCache.sharedCache
   ) async throws -> DotLottieFile {
-    var dataTask: URLSessionDataTask?
-    let cancelTask = { dataTask?.cancel() }
+    let session = CancellableLottieURLSession(session)
     return try await withTaskCancellationHandler {
       try await withCheckedThrowingContinuation { continuation in
-        dataTask = DotLottieFile.loadedFrom(url: url, session: session, dotLottieCache: dotLottieCache) { result in
+        DotLottieFile.loadedFrom(url: url, session: session, dotLottieCache: dotLottieCache) { result in
           continuation.resume(with: result)
         }
       }
     } onCancel: {
-      cancelTask()
+      session.cancel()
     }
   }
 
