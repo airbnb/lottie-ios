@@ -29,3 +29,50 @@ extension URLSession: LottieURLSession {
     dataTask(with: url, completionHandler: completionHandler)
   }
 }
+
+// MARK: - CancellableLottieURLSession
+
+/// Tracks the single request made by an async URL load. The cancellation handler
+/// can run concurrently with the session creating its data task.
+final class CancellableLottieURLSession: LottieURLSession, @unchecked Sendable {
+
+  // MARK: Lifecycle
+
+  init(_ session: LottieURLSession) {
+    self.session = session
+  }
+
+  // MARK: Internal
+
+  func lottieDataTask(
+    with url: URL,
+    completionHandler: @escaping @Sendable (Data?, URLResponse?, (any Error)?) -> Void
+  ) -> URLSessionDataTask? {
+    let task = session.lottieDataTask(with: url, completionHandler: completionHandler)
+    let shouldCancel = lock.withLock {
+      dataTask = task
+      return isCancelled
+    }
+
+    if shouldCancel {
+      task?.cancel()
+    }
+    return task
+  }
+
+  func cancel() {
+    let task = lock.withLock {
+      isCancelled = true
+      return dataTask
+    }
+    task?.cancel()
+  }
+
+  // MARK: Private
+
+  private let session: LottieURLSession
+  private let lock = NSLock()
+  private var dataTask: URLSessionDataTask?
+  private var isCancelled = false
+
+}
