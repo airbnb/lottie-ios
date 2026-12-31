@@ -17,6 +17,13 @@ final class KeyframeInterpolator<ValueType: AnyInterpolatable>: ValueProvider {
 
   init(keyframes: ContiguousArray<Keyframe<ValueType>>) {
     self.keyframes = keyframes
+    if keyframes.count == 1 {
+      // A single keyframe is always the leading keyframe.
+      leadingKeyframe = keyframes.first
+      trailingIndex = keyframes.endIndex
+    } else {
+      trailingKeyframe = keyframes.first
+    }
   }
 
   // MARK: Internal
@@ -107,144 +114,55 @@ final class KeyframeInterpolator<ValueType: AnyInterpolatable>: ValueProvider {
     return true
   }
 
-  // MARK: Fileprivate
+  // MARK: Private
 
-  fileprivate var lastUpdatedFrame: CGFloat?
+  private var lastUpdatedFrame: CGFloat?
 
-  fileprivate var leadingIndex: Int? = nil
-  fileprivate var trailingIndex: Int? = nil
-  fileprivate var leadingKeyframe: Keyframe<ValueType>? = nil
-  fileprivate var trailingKeyframe: Keyframe<ValueType>? = nil
+  /// The first keyframe strictly after the requested frame, or endIndex.
+  /// The preceding keyframe (if any) is the last one at or before the frame.
+  private var trailingIndex = 0
 
-  /// Finds the appropriate Leading and Trailing keyframe index for the given time.
-  fileprivate func updateSpanIndices(frame: CGFloat) {
-    guard keyframes.count > 0 else {
-      leadingIndex = nil
-      trailingIndex = nil
-      leadingKeyframe = nil
-      trailingKeyframe = nil
+  private var leadingKeyframe: Keyframe<ValueType>?
+  private var trailingKeyframe: Keyframe<ValueType>?
+
+  private func updateSpanIndices(frame: CGFloat) {
+    guard keyframes.count > 1 else { return }
+
+    // Stay in the current span or step to an adjacent one in constant time
+    // during ordinary playback in either direction.
+    var index = trailingIndex
+    if let trailingKeyframe, trailingKeyframe.time <= frame {
+      index += 1
+      if index < keyframes.endIndex, keyframes[index].time <= frame {
+        index = firstKeyframeIndex(after: frame, in: (index + 1)..<keyframes.endIndex)
+      }
+    } else if let leadingKeyframe, frame < leadingKeyframe.time {
+      index -= 1
+      if index > 0, frame < keyframes[index - 1].time {
+        index = firstKeyframeIndex(after: frame, in: 0..<(index - 1))
+      }
+    } else {
       return
     }
 
-    // This function searches through the array to find the span of two keyframes
-    // that contain the current time.
-    //
-    // We could use Array.first(where:) but that would search through the entire array
-    // each frame.
-    // Instead we track the last used index and search either forwards or
-    // backwards from there. This reduces the iterations and complexity from
-    //
-    // O(n), where n is the length of the sequence to
-    // O(n), where n is the number of items after or before the last used index.
-    //
+    trailingIndex = index
+    leadingKeyframe = index > 0 ? keyframes[index - 1] : nil
+    trailingKeyframe = index < keyframes.endIndex ? keyframes[index] : nil
+  }
 
-    if keyframes.count == 1 {
-      /// Only one keyframe. Set it as first and move on.
-      leadingIndex = 0
-      trailingIndex = nil
-      leadingKeyframe = keyframes[0]
-      trailingKeyframe = nil
-      return
-    }
-
-    /// Sets the initial keyframes. This is often only needed for the first check.
-    if
-      leadingIndex == nil,
-      trailingIndex == nil
-    {
-      if frame < keyframes[0].time {
-        /// Time is before the first keyframe. Set it as the trailing.
-        trailingIndex = 0
+  /// When scrubbing across multiple spans, binary search the remaining range.
+  private func firstKeyframeIndex(after frame: CGFloat, in range: Range<Int>) -> Int {
+    var lower = range.lowerBound
+    var upper = range.upperBound
+    while lower < upper {
+      let middle = lower + (upper - lower) / 2
+      if keyframes[middle].time <= frame {
+        lower = middle + 1
       } else {
-        /// Time is after the first keyframe. Set the keyframe and the trailing.
-        leadingIndex = 0
-        trailingIndex = 1
+        upper = middle
       }
     }
-
-    if
-      let currentTrailing = trailingIndex,
-      keyframes[currentTrailing].time <= frame
-    {
-      /// Time is after the current span. Iterate forward.
-      var newLeading = currentTrailing
-      var keyframeFound = false
-      while !keyframeFound {
-        leadingIndex = newLeading
-        trailingIndex = keyframes.validIndex(newLeading + 1)
-
-        guard let trailing = trailingIndex else {
-          /// We have reached the end of our keyframes. Time is after the last keyframe.
-          keyframeFound = true
-          continue
-        }
-        if frame < keyframes[trailing].time {
-          /// Keyframe in current span.
-          keyframeFound = true
-          continue
-        }
-        /// Advance the array.
-        newLeading = trailing
-      }
-
-    } else if
-      let currentLeading = leadingIndex,
-      frame < keyframes[currentLeading].time
-    {
-      /// Time is before the current span. Iterate backwards
-      var newTrailing = currentLeading
-
-      var keyframeFound = false
-      while !keyframeFound {
-        leadingIndex = keyframes.validIndex(newTrailing - 1)
-        trailingIndex = newTrailing
-
-        guard let leading = leadingIndex else {
-          /// We have reached the end of our keyframes. Time is after the last keyframe.
-          keyframeFound = true
-          continue
-        }
-        if keyframes[leading].time <= frame {
-          /// Keyframe in current span.
-          keyframeFound = true
-          continue
-        }
-        /// Step back
-        newTrailing = leading
-      }
-    }
-    if let keyFrame = leadingIndex {
-      leadingKeyframe = keyframes[keyFrame]
-    } else {
-      leadingKeyframe = nil
-    }
-
-    if let keyFrame = trailingIndex {
-      trailingKeyframe = keyframes[keyFrame]
-    } else {
-      trailingKeyframe = nil
-    }
-  }
-}
-
-extension Array {
-
-  fileprivate func validIndex(_ index: Int) -> Int? {
-    if 0 <= index, index < endIndex {
-      return index
-    }
-    return nil
-  }
-
-}
-
-extension ContiguousArray {
-
-  fileprivate func validIndex(_ index: Int) -> Int? {
-    if 0 <= index, index < endIndex {
-      return index
-    }
-    return nil
+    return lower
   }
 
 }

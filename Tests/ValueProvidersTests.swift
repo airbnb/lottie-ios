@@ -25,6 +25,35 @@ final class ValueProvidersTests: XCTestCase {
     XCTAssertNotEqual(different, keyframe)
   }
 
+  func testKeyframeInterpolatorSeeksInBothDirections() {
+    let interpolator = KeyframeInterpolator(keyframes: [
+      Keyframe(value: 0.0, time: 0),
+      Keyframe(value: 10.0, time: 10),
+      Keyframe(value: 20.0, time: 10, isHold: true),
+      Keyframe(value: 30.0, time: 20),
+      Keyframe(value: 40.0, time: 30),
+      Keyframe(value: 50.0, time: 40),
+    ])
+    let storage = interpolator.storage
+
+    XCTAssertTrue(interpolator.hasUpdate(frame: -1))
+    XCTAssertEqual(storage.value(frame: 35), 45)
+    XCTAssertEqual(storage.value(frame: 10), 20)
+    XCTAssertFalse(interpolator.hasUpdate(frame: 15))
+    XCTAssertEqual(storage.value(frame: 15), 20)
+    XCTAssertEqual(storage.value(frame: 5), 5)
+    XCTAssertEqual(storage.value(frame: 10), 20)
+    XCTAssertEqual(storage.value(frame: 20), 30)
+    XCTAssertEqual(storage.value(frame: 25.5), 35.5)
+
+    XCTAssertEqual(storage.value(frame: 45), 50)
+    XCTAssertFalse(interpolator.hasUpdate(frame: 46))
+    XCTAssertEqual(storage.value(frame: -1), 0)
+    XCTAssertFalse(interpolator.hasUpdate(frame: -2))
+    XCTAssertEqual(storage.value(frame: 40), 50)
+    XCTAssertEqual(storage.value(frame: 0), 0)
+  }
+
   func testGetValue() async throws {
     let optionalAnimationView = await SnapshotConfiguration.makeAnimationView(
       for: "HamburgerArrow",
