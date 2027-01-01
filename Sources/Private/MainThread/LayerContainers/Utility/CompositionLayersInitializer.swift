@@ -27,62 +27,18 @@ extension [LayerModel] {
     var childLayers = [LayerModel]()
 
     for layer in self {
-      if layer.hidden == true {
-        let genericLayer = NullCompositionLayer(layer: layer)
-        compositionLayers.append(genericLayer)
-        layerMap[layer.index] = genericLayer
-      } else if let shapeLayer = layer as? ShapeLayerModel {
-        let shapeContainer = ShapeCompositionLayer(shapeLayer: shapeLayer)
-        compositionLayers.append(shapeContainer)
-        layerMap[layer.index] = shapeContainer
-      } else if let solidLayer = layer as? SolidLayerModel {
-        let solidContainer = SolidCompositionLayer(solid: solidLayer)
-        compositionLayers.append(solidContainer)
-        layerMap[layer.index] = solidContainer
-      } else if
-        let precompLayer = layer as? PreCompLayerModel,
-        let assetLibrary,
-        let precompAsset = assetLibrary.precompAssets[precompLayer.referenceID]
-      {
-        let precompContainer = PreCompositionLayer(
-          precomp: precompLayer,
-          asset: precompAsset,
-          layerImageProvider: layerImageProvider,
-          layerTextProvider: layerTextProvider,
-          layerFontProvider: layerFontProvider,
-          textProvider: textProvider,
-          fontProvider: fontProvider,
-          assetLibrary: assetLibrary,
-          frameRate: frameRate,
-          rootAnimationLayer: rootAnimationLayer
-        )
-        compositionLayers.append(precompContainer)
-        layerMap[layer.index] = precompContainer
-      } else if
-        let imageLayer = layer as? ImageLayerModel,
-        let assetLibrary,
-        let imageAsset = assetLibrary.imageAssets[imageLayer.referenceID]
-      {
-        let imageContainer = ImageCompositionLayer(
-          imageLayer: imageLayer,
-          size: CGSize(width: imageAsset.width, height: imageAsset.height)
-        )
-        compositionLayers.append(imageContainer)
-        layerMap[layer.index] = imageContainer
-      } else if let textLayer = layer as? TextLayerModel {
-        let textContainer = TextCompositionLayer(
-          textLayer: textLayer,
-          textProvider: textProvider,
-          fontProvider: fontProvider,
-          rootAnimationLayer: rootAnimationLayer
-        )
-        compositionLayers.append(textContainer)
-        layerMap[layer.index] = textContainer
-      } else {
-        let genericLayer = NullCompositionLayer(layer: layer)
-        compositionLayers.append(genericLayer)
-        layerMap[layer.index] = genericLayer
-      }
+      let compositionLayer = layer.makeCompositionLayer(
+        assetLibrary: assetLibrary,
+        layerImageProvider: layerImageProvider,
+        layerTextProvider: layerTextProvider,
+        layerFontProvider: layerFontProvider,
+        textProvider: textProvider,
+        fontProvider: fontProvider,
+        frameRate: frameRate,
+        rootAnimationLayer: rootAnimationLayer
+      )
+      compositionLayers.append(compositionLayer)
+      layerMap[layer.index] = compositionLayer
       if layer.parent != nil {
         childLayers.append(layer)
       }
@@ -98,6 +54,141 @@ extension [LayerModel] {
     }
 
     return compositionLayers
+  }
+
+  /// Applies resolved track mattes to `compositionLayers`, creating an independent
+  /// `CompositionLayer` clone whenever multiple matted layers share the same matte
+  /// source (since a `CALayer` can only be attached as a single layer's `mask`, and
+  /// `InvertedMatteLayer` owns a single `layerDelegate`).
+  ///
+  /// Returns any additional matte clone layers that must be added to `animationLayers`
+  /// (and image/text provider tracking) so they stay updated each frame.
+  func applyTrackMattes(
+    _ trackMattes: TrackMattePairing,
+    to compositionLayers: [CompositionLayer],
+    bounds: CGRect,
+    assetLibrary: AssetLibrary?,
+    layerImageProvider: LayerImageProvider,
+    layerTextProvider: LayerTextProvider,
+    layerFontProvider: LayerFontProvider,
+    textProvider: AnimationKeypathTextProvider,
+    fontProvider: AnimationFontProvider,
+    frameRate: CGFloat,
+    rootAnimationLayer: MainThreadAnimationLayer?
+  ) -> (
+    extraLayers: [CompositionLayer],
+    extraImageLayers: [ImageCompositionLayer],
+    extraTextLayers: [TextCompositionLayer]
+  ) {
+    var usedMatteOffsets = Set<Int>()
+    var extraLayers = [CompositionLayer]()
+    var extraImageLayers = [ImageCompositionLayer]()
+    var extraTextLayers = [TextCompositionLayer]()
+
+    func cloneMatteLayer(at matteOffset: Int, visited: Set<Int>) -> CompositionLayer {
+      let originalMatte = compositionLayers[matteOffset]
+      let matteCopy = self[matteOffset].makeCompositionLayer(
+        assetLibrary: assetLibrary,
+        layerImageProvider: layerImageProvider,
+        layerTextProvider: layerTextProvider,
+        layerFontProvider: layerFontProvider,
+        textProvider: textProvider,
+        fontProvider: fontProvider,
+        frameRate: frameRate,
+        rootAnimationLayer: rootAnimationLayer
+      )
+      matteCopy.bounds = bounds
+      matteCopy.transformNode.parentNode = originalMatte.transformNode.parentNode
+      extraLayers.append(matteCopy)
+      if let imageLayer = matteCopy as? ImageCompositionLayer {
+        extraImageLayers.append(imageLayer)
+      }
+      if let textLayer = matteCopy as? TextCompositionLayer {
+        extraTextLayers.append(textLayer)
+      }
+      if
+        let nestedMatteOffset = trackMattes.matteOffsets[matteOffset],
+        !visited.contains(nestedMatteOffset)
+      {
+        var nextVisited = visited
+        nextVisited.insert(matteOffset)
+        matteCopy.matteLayer = cloneMatteLayer(at: nestedMatteOffset, visited: nextVisited)
+      }
+      return matteCopy
+    }
+
+    for layerOffset in compositionLayers.indices {
+      guard let matteOffset = trackMattes.matteOffsets[layerOffset] else { continue }
+      if usedMatteOffsets.insert(matteOffset).inserted {
+        compositionLayers[layerOffset].matteLayer = compositionLayers[matteOffset]
+      } else {
+        compositionLayers[layerOffset].matteLayer = cloneMatteLayer(
+          at: matteOffset,
+          visited: [layerOffset]
+        )
+      }
+    }
+
+    return (extraLayers, extraImageLayers, extraTextLayers)
+  }
+
+}
+
+extension LayerModel {
+
+  /// Creates the Main Thread `CompositionLayer` corresponding to this layer model.
+  fileprivate func makeCompositionLayer(
+    assetLibrary: AssetLibrary?,
+    layerImageProvider: LayerImageProvider,
+    layerTextProvider: LayerTextProvider,
+    layerFontProvider: LayerFontProvider,
+    textProvider: AnimationKeypathTextProvider,
+    fontProvider: AnimationFontProvider,
+    frameRate: CGFloat,
+    rootAnimationLayer: MainThreadAnimationLayer?
+  ) -> CompositionLayer {
+    if hidden == true {
+      NullCompositionLayer(layer: self)
+    } else if let shapeLayer = self as? ShapeLayerModel {
+      ShapeCompositionLayer(shapeLayer: shapeLayer)
+    } else if let solidLayer = self as? SolidLayerModel {
+      SolidCompositionLayer(solid: solidLayer)
+    } else if
+      let precompLayer = self as? PreCompLayerModel,
+      let assetLibrary,
+      let precompAsset = assetLibrary.precompAssets[precompLayer.referenceID]
+    {
+      PreCompositionLayer(
+        precomp: precompLayer,
+        asset: precompAsset,
+        layerImageProvider: layerImageProvider,
+        layerTextProvider: layerTextProvider,
+        layerFontProvider: layerFontProvider,
+        textProvider: textProvider,
+        fontProvider: fontProvider,
+        assetLibrary: assetLibrary,
+        frameRate: frameRate,
+        rootAnimationLayer: rootAnimationLayer
+      )
+    } else if
+      let imageLayer = self as? ImageLayerModel,
+      let assetLibrary,
+      let imageAsset = assetLibrary.imageAssets[imageLayer.referenceID]
+    {
+      ImageCompositionLayer(
+        imageLayer: imageLayer,
+        size: CGSize(width: imageAsset.width, height: imageAsset.height)
+      )
+    } else if let textLayer = self as? TextLayerModel {
+      TextCompositionLayer(
+        textLayer: textLayer,
+        textProvider: textProvider,
+        fontProvider: fontProvider,
+        rootAnimationLayer: rootAnimationLayer
+      )
+    } else {
+      NullCompositionLayer(layer: self)
+    }
   }
 
 }

@@ -51,8 +51,9 @@ final class PreCompositionLayer: CompositionLayer {
 
     /// `CompositionLayer`s are created one-to-one from `asset.layers`, so a layer and
     /// its `LayerModel` share the same offset once both are in z-axis order.
+    let layerModelsInZAxisOrder = Array(asset.layers.reversed())
     let layersInZAxisOrder = Array(layers.reversed())
-    let trackMattes = asset.layers.reversed().resolveTrackMattes()
+    let trackMattes = layerModelsInZAxisOrder.resolveTrackMattes()
 
     for (offset, layer) in layersInZAxisOrder.enumerated() {
       layer.bounds = bounds
@@ -72,11 +73,25 @@ final class PreCompositionLayer: CompositionLayer {
     /// Track mattes are applied once every layer has its `bounds`, since a matte can be
     /// provided by a layer anywhere in the layer list and `InvertedMatteLayer` reads the
     /// bounds of its input matte upfront.
-    for (layerOffset, matteOffset) in trackMattes.matteOffsets {
-      layersInZAxisOrder[layerOffset].matteLayer = layersInZAxisOrder[matteOffset]
-    }
+    let extraMattes = layerModelsInZAxisOrder.applyTrackMattes(
+      trackMattes,
+      to: layersInZAxisOrder,
+      bounds: bounds,
+      assetLibrary: assetLibrary,
+      layerImageProvider: layerImageProvider,
+      layerTextProvider: layerTextProvider,
+      layerFontProvider: layerFontProvider,
+      textProvider: textProvider,
+      fontProvider: fontProvider,
+      frameRate: frameRate,
+      rootAnimationLayer: rootAnimationLayer
+    )
+    animationLayers.append(contentsOf: extraMattes.extraLayers)
+    imageLayers.append(contentsOf: extraMattes.extraImageLayers)
+    textLayers.append(contentsOf: extraMattes.extraTextLayers)
 
     childKeypaths.append(contentsOf: layers)
+    childKeypaths.append(contentsOf: extraMattes.extraLayers)
 
     layerImageProvider.addImageLayers(imageLayers)
     layerTextProvider.addTextLayers(textLayers)

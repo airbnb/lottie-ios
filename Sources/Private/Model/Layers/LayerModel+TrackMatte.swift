@@ -34,17 +34,34 @@ extension Collection<LayerModel> {
 
     var matteOffsets = [Int: Int]()
     var matteSourceOffsets = Set<Int>()
+    var rejectedCycleOffsets = Set<Int>()
 
-    /// Explicit `matteParent` references are unambiguous and can point anywhere
-    /// in the layer list, so they're resolved before falling back to adjacency.
+    /// Explicit `matteParent` references are unambiguous, can point anywhere in the
+    /// layer list, and may be shared by multiple matted layers, so they're resolved
+    /// before falling back to adjacency.
     for (offset, layer) in layers.enumerated() {
       guard
         layer.usesTrackMatte,
         let matteParent = layer.matteParent,
         let matteOffset = offsetsByIndex[matteParent],
-        matteOffset != offset,
-        !matteSourceOffsets.contains(matteOffset)
+        matteOffset != offset
       else { continue }
+
+      // Reject any edge that would introduce a cycle in `matteOffsets`.
+      // Record rejected offsets so they do not fall back to adjacency below.
+      var cursor: Int? = matteOffset
+      var formsCycle = false
+      while let current = cursor {
+        if current == offset {
+          formsCycle = true
+          break
+        }
+        cursor = matteOffsets[current]
+      }
+      guard !formsCycle else {
+        rejectedCycleOffsets.insert(offset)
+        continue
+      }
 
       matteOffsets[offset] = matteOffset
       matteSourceOffsets.insert(matteOffset)
@@ -59,6 +76,7 @@ extension Collection<LayerModel> {
     for offset in layers.indices {
       guard
         !matteSourceOffsets.contains(offset),
+        !rejectedCycleOffsets.contains(offset),
         matteOffsets[offset] == nil,
         layers[offset].usesTrackMatte
       else { continue }
