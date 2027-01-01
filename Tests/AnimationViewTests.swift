@@ -360,7 +360,337 @@ final class AnimationViewTests: XCTestCase {
     }
   }
 
+  func testCoreAnimationPreservesStaticNegativeXScaleInsideTimeRemappedPrecomp() throws {
+    let animation = try makeTimeRemappedMirroredPrecompAnimation()
+
+    let caView = LottieAnimationView(
+      animation: animation,
+      configuration: .init(renderingEngine: .coreAnimation)
+    )
+    let mtView = LottieAnimationView(
+      animation: animation,
+      configuration: .init(renderingEngine: .mainThread)
+    )
+
+    let bounds = CGRect(origin: .zero, size: animation.size)
+    caView.frame = bounds
+    mtView.frame = bounds
+
+    let window = UIWindow(frame: bounds)
+    window.isHidden = false
+    window.addSubview(caView)
+    window.addSubview(mtView)
+    defer {
+      caView.removeFromSuperview()
+      mtView.removeFromSuperview()
+    }
+
+    for progress in [0.0, 0.5, 1.0] {
+      caView.currentProgress = progress
+      mtView.currentProgress = progress
+      caView.layoutIfNeeded()
+      mtView.layoutIfNeeded()
+      CATransaction.flush()
+
+      let caLayer = try XCTUnwrap(caView.layer.presentation())
+      let mtLayer = try XCTUnwrap(mtView.layer.presentation())
+
+      let mirroredLayer = try XCTUnwrap(findLayer(named: "mirrored (Content)", in: caLayer))
+      XCTAssertEqual(mirroredLayer.transform.m11, -1, accuracy: 0.001, "progress=\(progress)")
+      XCTAssertEqual(mirroredLayer.transform.m41, 100, accuracy: 0.001, "progress=\(progress)")
+
+      let caPixels = try renderRGBA(caLayer, size: animation.size)
+      let mtPixels = try renderRGBA(mtLayer, size: animation.size)
+      let width = Int(animation.size.width)
+
+      // Both the original left-half rect (x=25, y=50) and mirrored right-half rect (x=75, y=50)
+      // must be rendered by Core Animation and match Main Thread.
+      XCTAssertGreaterThan(caPixels[(50 * width + 25) * 4 + 3], 200, "left half missing at progress=\(progress)")
+      XCTAssertGreaterThan(caPixels[(50 * width + 75) * 4 + 3], 200, "right half missing at progress=\(progress)")
+      XCTAssertEqual(caPixels[(50 * width + 75) * 4 + 3], mtPixels[(50 * width + 75) * 4 + 3], "progress=\(progress)")
+    }
+  }
+
+  func testCoreAnimationPreservesStaticSkewInsideTimeRemappedPrecomp() throws {
+    let animation = try makeTimeRemappedStaticSkewAnimation()
+
+    let caView = LottieAnimationView(
+      animation: animation,
+      configuration: .init(renderingEngine: .coreAnimation)
+    )
+    let bounds = CGRect(origin: .zero, size: animation.size)
+    caView.frame = bounds
+
+    let window = UIWindow(frame: bounds)
+    window.isHidden = false
+    window.addSubview(caView)
+    defer { caView.removeFromSuperview() }
+
+    caView.currentProgress = 0.5
+    caView.layoutIfNeeded()
+    CATransaction.flush()
+
+    let caLayer = try XCTUnwrap(caView.layer.presentation())
+    let skewedLayer = try XCTUnwrap(findLayer(named: "skewed (Content)", in: caLayer))
+    let groupLayer = try XCTUnwrap(skewedLayer.sublayers?.first)
+    XCTAssertFalse(CATransform3DIsIdentity(groupLayer.transform))
+  }
+
   // MARK: Private
+
+  /// Builds a minimal animation containing a static negative-X-scale precomp nested inside a time-remapped precomp
+  private func makeTimeRemappedMirroredPrecompAnimation() throws -> LottieAnimation {
+    let json = """
+      {
+        "v": "5.9.0",
+        "fr": 24,
+        "ip": 0,
+        "op": 48,
+        "w": 100,
+        "h": 100,
+        "assets": [
+          {
+            "id": "outer",
+            "layers": [
+              {
+                "ddd": 0,
+                "ind": 1,
+                "ty": 0,
+                "nm": "mirrored",
+                "refId": "shape",
+                "sr": 1,
+                "w": 100,
+                "h": 100,
+                "ip": 0,
+                "op": 48,
+                "st": 0,
+                "ks": {
+                  "o": { "a": 0, "k": 100 },
+                  "r": { "a": 0, "k": 0 },
+                  "p": { "a": 0, "k": [50, 50, 0] },
+                  "a": { "a": 0, "k": [50, 50, 0] },
+                  "s": { "a": 0, "k": [-100, 100, 100] }
+                }
+              },
+              {
+                "ddd": 0,
+                "ind": 2,
+                "ty": 0,
+                "nm": "original",
+                "refId": "shape",
+                "sr": 1,
+                "w": 100,
+                "h": 100,
+                "ip": 0,
+                "op": 48,
+                "st": 0,
+                "ks": {
+                  "o": { "a": 0, "k": 100 },
+                  "r": { "a": 0, "k": 0 },
+                  "p": { "a": 0, "k": [50, 50, 0] },
+                  "a": { "a": 0, "k": [50, 50, 0] },
+                  "s": { "a": 0, "k": [100, 100, 100] }
+                }
+              }
+            ]
+          },
+          {
+            "id": "shape",
+            "layers": [
+              {
+                "ddd": 0,
+                "ind": 1,
+                "ty": 4,
+                "nm": "rect",
+                "sr": 1,
+                "ip": 0,
+                "op": 48,
+                "st": 0,
+                "ks": {
+                  "o": { "a": 0, "k": 100 },
+                  "r": { "a": 0, "k": 0 },
+                  "p": { "a": 0, "k": [0, 0, 0] },
+                  "a": { "a": 0, "k": [0, 0, 0] },
+                  "s": { "a": 0, "k": [100, 100, 100] }
+                },
+                "shapes": [
+                  {
+                    "ty": "gr",
+                    "it": [
+                      {
+                        "ty": "rc",
+                        "s": { "a": 0, "k": [30, 60] },
+                        "p": { "a": 0, "k": [25, 50] },
+                        "r": { "a": 0, "k": 0 }
+                      },
+                      {
+                        "ty": "fl",
+                        "c": { "a": 0, "k": [1, 0, 0, 1] },
+                        "o": { "a": 0, "k": 100 }
+                      },
+                      {
+                        "ty": "tr",
+                        "p": { "a": 0, "k": [0, 0] },
+                        "a": { "a": 0, "k": [0, 0] },
+                        "s": { "a": 0, "k": [100, 100] },
+                        "r": { "a": 0, "k": 0 },
+                        "o": { "a": 0, "k": 100 }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "layers": [
+          {
+            "ddd": 0,
+            "ind": 1,
+            "ty": 0,
+            "nm": "timeRemapped",
+            "refId": "outer",
+            "sr": 1,
+            "w": 100,
+            "h": 100,
+            "ip": 0,
+            "op": 48,
+            "st": 0,
+            "tm": { "a": 0, "k": 0 },
+            "ks": {
+              "o": { "a": 0, "k": 100 },
+              "r": { "a": 0, "k": 0 },
+              "p": { "a": 0, "k": [50, 50, 0] },
+              "a": { "a": 0, "k": [50, 50, 0] },
+              "s": { "a": 0, "k": [100, 100, 100] }
+            }
+          }
+        ]
+      }
+      """
+
+    return try JSONDecoder().decode(LottieAnimation.self, from: Data(json.utf8))
+  }
+
+  /// Builds a minimal animation containing a shape group with static skew nested inside a time-remapped precomp
+  private func makeTimeRemappedStaticSkewAnimation() throws -> LottieAnimation {
+    let json = """
+      {
+        "v": "5.9.0",
+        "fr": 24,
+        "ip": 0,
+        "op": 48,
+        "w": 100,
+        "h": 100,
+        "assets": [
+          {
+            "id": "outer",
+            "layers": [
+              {
+                "ddd": 0,
+                "ind": 1,
+                "ty": 4,
+                "nm": "skewed",
+                "sr": 1,
+                "ip": 0,
+                "op": 48,
+                "st": 0,
+                "ks": {
+                  "o": { "a": 0, "k": 100 },
+                  "r": { "a": 0, "k": 0 },
+                  "p": { "a": 0, "k": [0, 0, 0] },
+                  "a": { "a": 0, "k": [0, 0, 0] },
+                  "s": { "a": 0, "k": [100, 100, 100] }
+                },
+                "shapes": [
+                  {
+                    "ty": "gr",
+                    "it": [
+                      {
+                        "ty": "rc",
+                        "s": { "a": 0, "k": [30, 30] },
+                        "p": { "a": 0, "k": [50, 50] },
+                        "r": { "a": 0, "k": 0 }
+                      },
+                      {
+                        "ty": "fl",
+                        "c": { "a": 0, "k": [0, 0, 1, 1] },
+                        "o": { "a": 0, "k": 100 }
+                      },
+                      {
+                        "ty": "tr",
+                        "p": { "a": 0, "k": [0, 0] },
+                        "a": { "a": 0, "k": [0, 0] },
+                        "s": { "a": 0, "k": [100, 100] },
+                        "r": { "a": 0, "k": 0 },
+                        "o": { "a": 0, "k": 100 },
+                        "sk": { "a": 0, "k": 30 },
+                        "sa": { "a": 0, "k": 0 }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "layers": [
+          {
+            "ddd": 0,
+            "ind": 1,
+            "ty": 0,
+            "nm": "timeRemapped",
+            "refId": "outer",
+            "sr": 1,
+            "w": 100,
+            "h": 100,
+            "ip": 0,
+            "op": 48,
+            "st": 0,
+            "tm": { "a": 0, "k": 0 },
+            "ks": {
+              "o": { "a": 0, "k": 100 },
+              "r": { "a": 0, "k": 0 },
+              "p": { "a": 0, "k": [50, 50, 0] },
+              "a": { "a": 0, "k": [50, 50, 0] },
+              "s": { "a": 0, "k": [100, 100, 100] }
+            }
+          }
+        ]
+      }
+      """
+
+    return try JSONDecoder().decode(LottieAnimation.self, from: Data(json.utf8))
+  }
+
+  private func findLayer(named name: String, in layer: CALayer) -> CALayer? {
+    if layer.name == name {
+      return layer
+    }
+    for sublayer in layer.sublayers ?? [] {
+      if let found = findLayer(named: name, in: sublayer) {
+        return found
+      }
+    }
+    return nil
+  }
+
+  private func renderRGBA(_ layer: CALayer, size: CGSize) throws -> [UInt8] {
+    let width = Int(size.width)
+    let height = Int(size.height)
+    var bytes = [UInt8](repeating: 0, count: width * height * 4)
+    let context = try XCTUnwrap(CGContext(
+      data: &bytes,
+      width: width,
+      height: height,
+      bitsPerComponent: 8,
+      bytesPerRow: width * 4,
+      space: CGColorSpaceCreateDeviceRGB(),
+      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+    ))
+    layer.render(in: context)
+    return bytes
+  }
 
   /// Loads the `LottieLogo1` sample animation with an added "reduced motion" marker
   private func animationWithReducedMotionMarker(

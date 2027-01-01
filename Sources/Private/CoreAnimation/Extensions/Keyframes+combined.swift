@@ -270,17 +270,16 @@ enum Keyframes {
 
     let times = untypedGroups.flatMap { $0.keyframes.map { $0.time } }
 
-    let minimumTime = times.min() ?? 0
-    let maximumTime = times.max() ?? 0
+    guard
+      let minimumTime = times.min(),
+      let maximumTime = times.max()
+    else {
+      return KeyframeGroup(keyframes: [])
+    }
 
-    // We disable Core Animation interpolation when using manually interpolated keyframes,
-    // so we don't animate between these values. To prevent the animation from being choppy
-    // even at low playback speed, we have to interpolate at a very high fidelity.
-    let animationLocalTimeRange = stride(from: minimumTime, to: maximumTime, by: 0.1)
-
-    let interpolatedKeyframes = try animationLocalTimeRange.compactMap { localTime -> Keyframe<CombinedResult>? in
+    func makeInterpolatedKeyframe(at localTime: AnimationFrameTime) throws -> Keyframe<CombinedResult>? {
       let interpolatedValues = untypedInterpolators.map { interpolator in
-        interpolator.value(frame: AnimationFrameTime(localTime))
+        interpolator.value(frame: localTime)
       }
 
       guard let combinedResult = try makeCombinedResult(interpolatedValues) else {
@@ -292,11 +291,28 @@ enum Keyframes {
 
       return Keyframe(
         value: combinedResult,
-        time: AnimationFrameTime(localTime),
+        time: localTime,
         // Since we already manually interpolated the keyframes, have Core Animation display
         // each value as a static keyframe rather than trying to interpolate between them.
         isHold: true
       )
+    }
+
+    // When all keyframes share the same time (e.g. static transform properties combined with
+    // `requiresManualInterpolation: true` inside a time-remapped precomp), `stride(from:to:by:)`
+    // is empty and would drop the combined keyframe entirely.
+    if minimumTime == maximumTime {
+      let keyframe = try makeInterpolatedKeyframe(at: minimumTime)
+      return KeyframeGroup(keyframes: ContiguousArray(keyframe.map { [$0] } ?? []))
+    }
+
+    // We disable Core Animation interpolation when using manually interpolated keyframes,
+    // so we don't animate between these values. To prevent the animation from being choppy
+    // even at low playback speed, we have to interpolate at a very high fidelity.
+    let animationLocalTimeRange = stride(from: minimumTime, to: maximumTime, by: 0.1)
+
+    let interpolatedKeyframes = try animationLocalTimeRange.compactMap { localTime in
+      try makeInterpolatedKeyframe(at: AnimationFrameTime(localTime))
     }
 
     return KeyframeGroup(keyframes: ContiguousArray(interpolatedKeyframes))
