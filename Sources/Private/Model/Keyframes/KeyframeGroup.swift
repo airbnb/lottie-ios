@@ -125,18 +125,19 @@ extension KeyframeGroup: Encodable where T: Encodable {
     } else {
       var keyframeContainer = container.nestedUnkeyedContainer(forKey: .keyframeData)
 
-      for i in 1..<keyframes.endIndex {
-        let keyframe = keyframes[i - 1]
-        let nextKeyframe = keyframes[i]
+      // Each encoded keyframe also holds the tangents that lead into the next keyframe,
+      // which mirrors how `init(from:)` reads them.
+      for (i, keyframe) in keyframes.enumerated() {
+        let nextKeyframe = i + 1 < keyframes.count ? keyframes[i + 1] : nil
         let keyframeData = KeyframeData<T>(
           startValue: keyframe.value,
-          endValue: nextKeyframe.value,
+          endValue: nextKeyframe?.value,
           time: keyframe.time,
           hold: keyframe.isHold ? 1 : nil,
-          inTangent: nextKeyframe.inTangent,
+          inTangent: nextKeyframe?.inTangent,
           outTangent: keyframe.outTangent,
-          spatialInTangent: nil,
-          spatialOutTangent: nil
+          spatialInTangent: nextKeyframe?.spatialInTangent,
+          spatialOutTangent: keyframe.spatialOutTangent
         )
         try keyframeContainer.encode(keyframeData)
       }

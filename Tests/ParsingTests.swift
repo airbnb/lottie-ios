@@ -29,6 +29,16 @@ final class ParsingTests: XCTestCase {
       }
     }
   }
+
+  func testEncodingPreservesKeyframes() throws {
+    // `Watermelon` also includes position keyframes with spatial tangents
+    for sampleAnimationName in ["HamburgerArrow", "Watermelon"] {
+      let animation = try XCTUnwrap(Samples.animation(named: sampleAnimationName))
+      let decodedAnimation = try LottieAnimation.from(data: JSONEncoder().encode(animation))
+
+      XCTAssertNoDiff(animation, decodedAnimation)
+    }
+  }
 }
 
 func XCTAssertNoDiff<T>(
