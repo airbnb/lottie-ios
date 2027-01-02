@@ -9,6 +9,28 @@ import CoreGraphics
 import Foundation
 
 extension Keyframe where T: AnyInterpolatable {
+  /// Interpolates the value at the given time, where `progress` is the eased progress of the first dimension.
+  /// The second dimension is interpolated separately if it has a different easing curve.
+  func interpolate(to: Keyframe<T>, progress: CGFloat, keyTime: CGFloat) -> T {
+    let value = interpolate(to: to, progress: progress)
+
+    guard
+      outTangent != outTangent?.secondDimension || to.inTangent != to.inTangent?.secondDimension,
+      let firstDimensionValue = value as? LottieVector3D,
+      let secondDimensionValue = interpolate(
+        to: to,
+        progress: withSecondDimensionEasing.interpolatedProgress(to.withSecondDimensionEasing, keyTime: keyTime)
+      ) as? LottieVector3D,
+      let combinedValue = LottieVector3D(
+        x: firstDimensionValue.x,
+        y: secondDimensionValue.y,
+        z: firstDimensionValue.z
+      ) as? T
+    else { return value }
+
+    return combinedValue
+  }
+
   func interpolate(to: Keyframe<T>, progress: CGFloat) -> T {
     value._interpolate(
       to: to.value,

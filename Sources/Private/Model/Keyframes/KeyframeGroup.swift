@@ -216,6 +216,19 @@ extension KeyframeGroup: Hashable where T: Hashable {
 extension KeyframeGroup: Sendable where T: Sendable { }
 
 extension Keyframe {
+  /// A copy of this `Keyframe` that applies the easing curve of the second dimension (e.g. `scale.y`) to the entire value
+  var withSecondDimensionEasing: Keyframe<T> {
+    Keyframe(
+      value: value,
+      time: time,
+      isHold: isHold,
+      inTangent: inTangent?.secondDimension,
+      outTangent: outTangent?.secondDimension,
+      spatialInTangent: spatialInTangent,
+      spatialOutTangent: spatialOutTangent
+    )
+  }
+
   /// Creates a copy of this `Keyframe` with the same timing data, but a different value
   func withValue<Value>(_ newValue: Value) -> Keyframe<Value> {
     Keyframe<Value>(
@@ -231,6 +244,14 @@ extension Keyframe {
 }
 
 extension KeyframeGroup {
+  /// A copy of this `KeyframeGroup` that applies the easing curve of the second dimension (e.g. `scale.y`) to the entire value
+  var withSecondDimensionEasing: KeyframeGroup<T> {
+    KeyframeGroup(
+      keyframes: ContiguousArray(keyframes.map { $0.withSecondDimensionEasing }),
+      unsupportedAfterEffectsExpression: unsupportedAfterEffectsExpression
+    )
+  }
+
   /// Maps the values of each individual keyframe in this group
   func map<NewValue>(_ transformation: (T) throws -> NewValue) rethrows -> KeyframeGroup<NewValue> {
     KeyframeGroup<NewValue>(

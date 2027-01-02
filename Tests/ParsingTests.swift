@@ -39,8 +39,9 @@ final class ParsingTests: XCTestCase {
   }
 
   func testEncodingPreservesKeyframes() throws {
-    // `Watermelon` also includes position keyframes with spatial tangents
-    for sampleAnimationName in ["HamburgerArrow", "Watermelon"] {
+    // `Watermelon` also includes position keyframes with spatial tangents,
+    // and `issue_2594` includes keyframes with a different easing curve for each dimension
+    for sampleAnimationName in ["HamburgerArrow", "Watermelon", "Issues/issue_2594"] {
       let animation = try XCTUnwrap(Samples.animation(named: sampleAnimationName))
       let decodedAnimation = try LottieAnimation.from(data: JSONEncoder().encode(animation))
 

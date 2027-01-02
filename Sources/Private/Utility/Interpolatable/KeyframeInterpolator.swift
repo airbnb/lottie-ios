@@ -42,7 +42,7 @@ final class KeyframeInterpolator<ValueType: AnyInterpolatable>: ValueProvider {
       {
         /// We have leading and trailing keyframe.
         progress = leading.interpolatedProgress(trailing, keyTime: frame)
-        value = leading.interpolate(to: trailing, progress: progress)
+        value = leading.interpolate(to: trailing, progress: progress, keyTime: frame)
       } else if let leading = leadingKeyframe {
         progress = 0
         value = leading.value
