@@ -116,8 +116,6 @@ final class TextCompositionLayer: CompositionLayer {
   let strokeColorNode: NodeProperty<LottieColor>
 
   let textLayer = CoreTextRenderLayer()
-  var textProvider: AnimationKeypathTextProvider
-  var fontProvider: AnimationFontProvider
   weak var rootAnimationLayer: MainThreadAnimationLayer?
 
   lazy var fullAnimationKeypath: AnimationKeypath = // Individual layers don't know their full keypaths, so we have to delegate
@@ -126,6 +124,20 @@ final class TextCompositionLayer: CompositionLayer {
     rootAnimationLayer?.keypath(for: self)
     // If that failed for some reason, just use the last path component (which we do have here)
     ?? AnimationKeypath(keypath: keypathName)
+
+  var textProvider: AnimationKeypathTextProvider {
+    didSet {
+      needsContentUpdate = true
+      rootAnimationLayer?.setNeedsDisplay()
+    }
+  }
+
+  var fontProvider: AnimationFontProvider {
+    didSet {
+      needsContentUpdate = true
+      rootAnimationLayer?.setNeedsDisplay()
+    }
+  }
 
   override var keypathProperties: [String: AnyNodeProperty] {
     guard rootNode != nil else {
@@ -151,11 +163,14 @@ final class TextCompositionLayer: CompositionLayer {
     let documentUpdate = textDocument.hasUpdate(frame: frame)
     let animatorUpdate = rootNode?.updateContents(frame, forceLocalUpdate: forceUpdates) ?? false
     guard
+      needsContentUpdate ||
+      forceUpdates ||
       documentUpdate == true ||
       animatorUpdate == true ||
       fillColorNode.needsUpdate(frame: frame) ||
       strokeColorNode.needsUpdate(frame: frame)
     else { return }
+    needsContentUpdate = false
 
     rootNode?.rebuildOutputs(frame: frame)
 
@@ -244,4 +259,8 @@ final class TextCompositionLayer: CompositionLayer {
     super.updateRenderScale()
     textLayer.contentsScale = renderScale
   }
+
+  // MARK: Private
+
+  private var needsContentUpdate = false
 }
