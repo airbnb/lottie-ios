@@ -235,9 +235,10 @@ enum Keyframes {
     guard
       !requiresManualInterpolation,
       !allGroups.isEmpty,
-      animatingKeyframes.allSatisfy({ $0.hasSameTimingParameters(as: animatingKeyframes[0]) })
+      animatingKeyframes.allSatisfy({ $0.hasSameTimingParameters(as: animatingKeyframes[0]) }),
+      animatingKeyframes.allSatisfy({ $0.hasSameTimingParameters(as: $0.withSecondDimensionEasing) })
     else {
-      // If the keyframes don't all share the same timing information,
+      // If the keyframes don't all share the same timing information for all of their dimensions,
       // we have to interpolate the value at each individual frame
       return try Keyframes.manuallyInterpolated(allGroups, makeCombinedResult: makeCombinedResult)
     }
@@ -276,7 +277,8 @@ enum Keyframes {
     // We disable Core Animation interpolation when using manually interpolated keyframes,
     // so we don't animate between these values. To prevent the animation from being choppy
     // even at low playback speed, we have to interpolate at a very high fidelity.
-    let animationLocalTimeRange = stride(from: minimumTime, to: maximumTime, by: 0.1)
+    //  - The value at `maximumTime` is included because it's displayed for the rest of the animation.
+    let animationLocalTimeRange = Array(stride(from: minimumTime, to: maximumTime, by: 0.1)) + [maximumTime]
 
     let interpolatedKeyframes = try animationLocalTimeRange.compactMap { localTime -> Keyframe<CombinedResult>? in
       let interpolatedValues = untypedInterpolators.map { interpolator in

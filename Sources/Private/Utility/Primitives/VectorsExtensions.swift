@@ -76,6 +76,8 @@ public struct LottieVector2D: Codable, Hashable, Sendable {
   init(x: Double, y: Double) {
     self.x = x
     self.y = y
+    secondDimensionX = x
+    secondDimensionY = y
   }
 
   public init(from decoder: Decoder) throws {
@@ -84,15 +86,19 @@ public struct LottieVector2D: Codable, Hashable, Sendable {
     do {
       let xValue: [Double] = try container.decode([Double].self, forKey: .x)
       x = xValue[0]
+      secondDimensionX = xValue.count > 1 ? xValue[1] : x
     } catch {
       x = try container.decode(Double.self, forKey: .x)
+      secondDimensionX = x
     }
 
     do {
       let yValue: [Double] = try container.decode([Double].self, forKey: .y)
       y = yValue[0]
+      secondDimensionY = yValue.count > 1 ? yValue[1] : y
     } catch {
       y = try container.decode(Double.self, forKey: .y)
+      secondDimensionY = y
     }
   }
 
@@ -100,8 +106,13 @@ public struct LottieVector2D: Codable, Hashable, Sendable {
 
   public func encode(to encoder: Encoder) throws {
     var container = encoder.container(keyedBy: LottieVector2D.CodingKeys.self)
-    try container.encode(x, forKey: .x)
-    try container.encode(y, forKey: .y)
+    if self == secondDimension {
+      try container.encode(x, forKey: .x)
+      try container.encode(y, forKey: .y)
+    } else {
+      try container.encode([x, secondDimensionX], forKey: .x)
+      try container.encode([y, secondDimensionY], forKey: .y)
+    }
   }
 
   // MARK: Internal
@@ -113,12 +124,21 @@ public struct LottieVector2D: Codable, Hashable, Sendable {
     CGPoint(x: x, y: y)
   }
 
+  /// The tangent of the second dimension (e.g. `scale.y`), if this is the tangent of a multi-dimensional keyframe.
+  /// This is the same as `self` unless the easing curve of the keyframe is different for each dimension.
+  var secondDimension: LottieVector2D {
+    LottieVector2D(x: secondDimensionX, y: secondDimensionY)
+  }
+
   // MARK: Private
 
   private enum CodingKeys: String, CodingKey {
     case x
     case y
   }
+
+  private var secondDimensionX: Double
+  private var secondDimensionY: Double
 }
 
 // MARK: AnyInitializable
@@ -135,8 +155,10 @@ extension LottieVector2D: AnyInitializable {
       let double = array.first
     {
       x = double
+      secondDimensionX = array.count > 1 ? array[1] : double
     } else if let double = dictionary[CodingKeys.x.rawValue] as? Double {
       x = double
+      secondDimensionX = double
     } else {
       throw InitializableError.invalidInput()
     }
@@ -145,8 +167,10 @@ extension LottieVector2D: AnyInitializable {
       let double = array.first
     {
       y = double
+      secondDimensionY = array.count > 1 ? array[1] : double
     } else if let double = dictionary[CodingKeys.y.rawValue] as? Double {
       y = double
+      secondDimensionY = double
     } else {
       throw InitializableError.invalidInput()
     }
