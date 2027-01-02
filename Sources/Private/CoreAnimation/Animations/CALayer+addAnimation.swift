@@ -190,7 +190,7 @@ extension CALayer {
     // with the same `CAAnimationCalculationMode`.
     //  - Here we have a non-zero number of animation segments,
     //    all of which have a non-zero number of keyframes.
-    let segmentAnimations: [CAKeyframeAnimation] = try animationSegments.indices.map { index in
+    let segmentAnimations: [CAKeyframeAnimation] = try animationSegments.indices.compactMap { index in
       let animationSegment = animationSegments[index]
       var segmentStartTime = try context.time(forFrame: animationSegment.first!.time)
       var segmentEndTime = try context.time(forFrame: animationSegment.last!.time)
@@ -216,6 +216,13 @@ extension CALayer {
       }
 
       let segmentDuration = segmentEndTime - segmentStartTime
+
+      // Skip zero-duration segments created by duplicate keyframe timestamps (e.g. Jitter exports).
+      // Dividing by zero produces NaN `keyTimes`, and Core Animation interprets a child animation
+      // with `duration == 0` as inheriting its parent group's full duration, overriding later segments.
+      guard segmentDuration > 0 else {
+        return nil
+      }
 
       // We're building `CAKeyframeAnimation`s, so the `keyTimes` are expressed
       // relative to 0 (`segmentStartTime`) and 1 (`segmentEndTime`). This is different
@@ -441,6 +448,15 @@ extension CALayer {
       //  - If the calculationMode is set to discrete... the keyTimes array
       //    should have one more entry than appears in the values array.
       values.removeLast()
+
+      // Core Animation ignores `CAKeyframeAnimation`s with fewer than two values,
+      // falling back to the layer's model value instead. Repeating the held value
+      // with a trailing `1.0` key time preserves both the hold across `[0.0, 1.0]`
+      // and the `keyTimes.count == values.count + 1` requirement.
+      if values.count == 1, keyTimes.count == 2 {
+        values.append(values[0])
+        keyTimes.append(1.0)
+      }
 
       context.logger.assert(
         keyTimes.count == values.count + 1,
